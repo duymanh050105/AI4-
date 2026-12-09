@@ -67,7 +67,7 @@
   "faith": 1.0,
   "id_recall": true,
   "gold_rank": 1,
-  "note": ""
+  "note": "Trích dẫn trong explain đã bỏ cụm đầu 'Quá trình này được lặp lại tới khi', không hoàn toàn nguyên văn nhưng nghĩa đúng; evidence thì nguyên văn. Vẫn tính supported."
  },
  {
   "id": "s06",
@@ -176,10 +176,10 @@
   "n_rel": 1,
   "first_rel": 1,
   "recall": 1.0,
-  "faith": 0.6,
+  "faith": 1.0,
   "id_recall": true,
   "gold_rank": 1,
-  "note": "Trích dẫn gán cho c0182 bị đảo ngược: c0182 ghi bit 1 = sườn lên, bit 0 = sườn xuống (Manchester-II thì ngược lại); câu 'mặc định bit 1 ứng với sườn xuống' mâu thuẫn ngữ cảnh."
+  "note": ""
  },
  {
   "id": "s14",
@@ -288,10 +288,10 @@
   "n_rel": 2,
   "first_rel": 1,
   "recall": 1.0,
-  "faith": 0.8,
+  "faith": 1.0,
   "id_recall": true,
   "gold_rank": 2,
-  "note": "'Quy tắc ưu tiên cách ghi trong sách' là quy tắc của hệ thống, không có trong ngữ cảnh."
+  "note": ""
  },
  {
   "id": "s22",
@@ -501,7 +501,7 @@
   "faith": 1.0,
   "id_recall": true,
   "gold_rank": 1,
-  "note": " | [Sửa khi rà soát] c0540 toàn văn có '64 byte (51,2µs)' → rel hạng 1 = 1. Không chunk top-8 nào chứa dữ kiện 51,2 µs/64 byte (c0540 bị cắt trước phần đó); thông tin chỉ có trong thẻ F19/F01."
+  "note": "Công thức thời gian = bit/tốc độ và 1 byte = 8 bit không được nêu tường minh trong ngữ cảnh, chỉ suy ra được từ ví dụ (56 bit = 7 byte = 5,6 µs ở 10 Mbit/s; 64 byte = 51,2 µs); tính là supported. |  | [Sửa khi rà soát] c0540 toàn văn có '64 byte (51,2µs)' → rel hạng 1 = 1. Không chunk top-8 nào chứa dữ kiện 51,2 µs/64 byte (c0540 bị cắt trước phần đó); thông tin chỉ có trong thẻ F19/F01."
  },
  {
   "id": "c13",
@@ -722,10 +722,10 @@
   "n_rel": 2,
   "first_rel": 1,
   "recall": 1.0,
-  "faith": 0.6667,
+  "faith": 1.0,
   "id_recall": null,
   "gold_rank": null,
-  "note": "c0197 chỉ có công thức, không có ví dụ số; ví dụ nằm trong thẻ F17 và được ghi là 'tự suy', hệ thống gán sai nguồn cho c0197."
+  "note": ""
  },
  {
   "id": "t11",
@@ -739,7 +739,7 @@
   "faith": 1.0,
   "id_recall": null,
   "gold_rank": null,
-  "note": "[Sửa khi rà soát] Dump cũ hiện nhầm mẫu thua (tự viết mã); 3/5 mẫu thắng gọi bit_stuff → 01111101, khớp F10."
+  "note": ""
  },
  {
   "id": "t12",
@@ -750,10 +750,10 @@
   "n_rel": 2,
   "first_rel": 1,
   "recall": 1.0,
-  "faith": 0.6,
+  "faith": 1.0,
   "id_recall": null,
   "gold_rank": null,
-  "note": "44 + 64 = 108 chứ không phải 128 (thẻ F19 ghi 108 bit); các trường CRC/ACK/kết thúc đã nằm trong 44 bit nên lập luận 'vượt quá 128 bit' không được ngữ cảnh hỗ trợ."
+  "note": ""
  },
  {
   "id": "f01",
@@ -781,7 +781,7 @@
   "faith": 1.0,
   "id_recall": true,
   "gold_rank": 1,
-  "note": ""
+  "note": "Trích dẫn đúng nhưng không liên quan trực tiếp tới đáp án (đáp án nằm ở Hình 2.4/c0036); không ảnh hưởng faithfulness."
  },
  {
   "id": "f03",
@@ -865,7 +865,7 @@
   "faith": 1.0,
   "id_recall": true,
   "gold_rank": 1,
-  "note": "Tất cả mệnh đề được hỗ trợ; trường explain lẫn token rác của mô hình (<|end_of_text|>...) nhưng không thêm mệnh đề."
+  "note": ""
  },
  {
   "id": "f09",
@@ -918,10 +918,10 @@
   "n_rel": 1,
   "first_rel": 1,
   "recall": 1.0,
-  "faith": 1.0,
+  "faith": 0.667,
   "id_recall": true,
   "gold_rank": 1,
-  "note": ""
+  "note": "Evidence_chunk là c0209 (DB-25, nơi chân 7 = GND) và câu trích chỉ là mô tả vỏ giắc, không hỗ trợ RTS; lập luận đúng nằm ở c0207, không khớp chunk ghi."
  },
  {
   "id": "f13",
@@ -960,10 +960,10 @@
   "n_rel": 2,
   "first_rel": 1,
   "recall": 1.0,
-  "faith": 1.0,
+  "faith": 0.6667,
   "id_recall": true,
   "gold_rank": 1,
-  "note": ""
+  "note": "Câu giải thích gán trích dẫn nguyên văn cho c0259, nhưng câu đó nằm ở c0258 (c0259 chỉ là mô tả hình); phần evidence đúng chunk c0258."
  },
  {
   "id": "f16",
@@ -1033,7 +1033,7 @@
   "faith": 1.0,
   "id_recall": true,
   "gold_rank": 1,
-  "note": ""
+  "note": "Evidence trích đúng nguyên văn c0168 nhưng không liên quan đến độ dài CRC (không hỗ trợ kết luận); không tính là sai về faithfulness."
  },
  {
   "id": "f21",
@@ -1075,7 +1075,7 @@
   "faith": 1.0,
   "id_recall": true,
   "gold_rank": 1,
-  "note": ""
+  "note": "Trích đoạn đúng nhưng nói về phần mở đầu 55H, không phải SFD; không nêu giá trị SFD (D5H) mà câu hỏi hỏi."
  },
  {
   "id": "f24",
@@ -1145,6 +1145,6 @@
   "faith": 1.0,
   "id_recall": true,
   "gold_rank": 1,
-  "note": ""
+  "note": "Trích evidence chỉ là tiêu đề, không chứa thông tin chân 2; nhưng có trong c0207 và kết luận được ngữ cảnh hỗ trợ."
  }
 ]

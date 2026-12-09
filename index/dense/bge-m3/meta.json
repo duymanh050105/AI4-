@@ -1,0 +1,10 @@
+{
+ "model": "bge-m3",
+ "n": 579,
+ "dim": 1024,
+ "max_len": 1024,
+ "device": "cpu",
+ "load_s": 3.8,
+ "encode_s": 342.3,
+ "torch": "2.10.0+cu130"
+}

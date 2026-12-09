@@ -1,0 +1,211 @@
+[
+ {
+  "id": "2.2",
+  "chunk_id": "c0205",
+  "page_print": "87",
+  "title": "Tóm tắt các thông số quan trọng của RS-232",
+  "keywords": [
+   "RS-232",
+   "RS232",
+   "thông số RS-232",
+   "tốc độ RS-232",
+   "chiều dài cáp RS-232",
+   "mức điện áp RS-232"
+  ]
+ },
+ {
+  "id": "2.3",
+  "chunk_id": "c0213",
+  "page_print": "90",
+  "title": "Tóm tắt các thông số quan trọng của RS-422",
+  "keywords": [
+   "RS-422",
+   "RS422",
+   "thông số RS-422",
+   "tốc độ RS-422",
+   "chiều dài cáp RS-422"
+  ]
+ },
+ {
+  "id": "2.4",
+  "chunk_id": "c0216",
+  "page_print": "91",
+  "title": "Tóm tắt các thông số quan trọng của RS-485",
+  "keywords": [
+   "RS-485",
+   "RS485",
+   "thông số RS-485",
+   "tốc độ RS-485",
+   "chiều dài cáp RS-485",
+   "số trạm RS-485"
+  ]
+ },
+ {
+  "id": "2.5",
+  "chunk_id": "c0237",
+  "page_print": "99",
+  "title": "Một số đặc tính của MBP theo chuẩn IEC 1158-2",
+  "keywords": [
+   "MBP",
+   "IEC 1158-2",
+   "IEC 61158-2",
+   "Manchester coded Bus Powered",
+   "đặc tính MBP",
+   "31,25 kbit/s"
+  ]
+ },
+ {
+  "id": "2.6",
+  "chunk_id": "c0239",
+  "page_print": "99",
+  "title": "Một số bộ cung cấp nguồn chuẩn theo IEC 1158-2",
+  "keywords": [
+   "bộ cung cấp nguồn",
+   "nguồn IEC 1158-2",
+   "MBP nguồn",
+   "dòng điện cung cấp",
+   "vùng nguy hiểm nổ"
+  ]
+ },
+ {
+  "id": "2.7",
+  "chunk_id": "c0241",
+  "page_print": "100",
+  "title": "Chiều dài cáp dẫn theo IEC 1158-2",
+  "keywords": [
+   "chiều dài cáp IEC 1158-2",
+   "chiều dài cáp MBP",
+   "chiều dài tối đa cáp",
+   "số trạm theo chiều dài"
+  ]
+ },
+ {
+  "id": "3.1",
+  "chunk_id": "c0254",
+  "page_print": "105",
+  "title": "Một số kiểu cáp STP theo qui chuẩn AWG",
+  "keywords": [
+   "cáp STP",
+   "AWG",
+   "đôi dây xoắn có bọc",
+   "tiết diện dây",
+   "đường kính dây",
+   "điện trở dây"
+  ]
+ },
+ {
+  "id": "3.2",
+  "chunk_id": "c0267",
+  "page_print": "110",
+  "title": "Các loại sợi thủy tinh",
+  "keywords": [
+   "sợi thủy tinh",
+   "sợi quang",
+   "cáp quang",
+   "suy giảm sợi quang",
+   "đơn mode",
+   "đa mode",
+   "đường kính lõi"
+  ]
+ },
+ {
+  "id": "4.1",
+  "chunk_id": "c0335",
+  "page_print": "137",
+  "title": "Chiều dài tối đa của một đoạn mạng PROFIBUS (cáp STP loại A)",
+  "keywords": [
+   "chiều dài tối đa đoạn mạng PROFIBUS",
+   "PROFIBUS tốc độ chiều dài",
+   "cáp STP loại A",
+   "đoạn mạng PROFIBUS",
+   "9,6 kbit/s"
+  ]
+ },
+ {
+  "id": "4.2",
+  "chunk_id": "c0353",
+  "page_print": "142",
+  "title": "Ngữ nghĩa khung bức điện FDL",
+  "keywords": [
+   "ngữ nghĩa khung FDL",
+   "bức điện FDL",
+   "ô FC",
+   "ô DA",
+   "ô SA",
+   "khung SD1",
+   "khung SD2",
+   "khung SD3",
+   "khung SD4",
+   "PROFIBUS FC",
+   "function code FDL"
+  ]
+ },
+ {
+  "id": "4.5",
+  "chunk_id": "c0424",
+  "page_print": "177",
+  "title": "Cấu trúc mã căn cước DeviceNet",
+  "keywords": [
+   "mã căn cước DeviceNet",
+   "CAN identifier DeviceNet",
+   "MAC ID",
+   "DeviceNet 11 bit"
+  ]
+ },
+ {
+  "id": "4.8",
+  "chunk_id": "c0454",
+  "page_print": "189",
+  "title": "Các hàm Modbus được các bộ điều khiển Modicon hỗ trợ",
+  "keywords": [
+   "hàm Modbus",
+   "mã hàm Modbus",
+   "function code Modbus",
+   "Modicon",
+   "đọc cuộn dây",
+   "ghi thanh ghi",
+   "read coil status",
+   "force single coil",
+   "Modbus function"
+  ]
+ },
+ {
+  "id": "4.9",
+  "chunk_id": "c0505",
+  "page_print": "214",
+  "title": "Các loại cáp điện Foundation Fieldbus",
+  "keywords": [
+   "cáp Foundation Fieldbus",
+   "loại cáp FF",
+   "chiều dài cáp Foundation Fieldbus"
+  ]
+ },
+ {
+  "id": "4.10",
+  "chunk_id": "c0533",
+  "page_print": "225",
+  "title": "Một số loại cáp truyền Ethernet thông dụng",
+  "keywords": [
+   "cáp Ethernet",
+   "10BASE-T",
+   "10BASE5",
+   "10BASE2",
+   "cáp đồng trục",
+   "loại cáp Ethernet",
+   "chiều dài đoạn Ethernet"
+  ]
+ },
+ {
+  "id": "4.11",
+  "chunk_id": "c0551",
+  "page_print": "233",
+  "title": "Một số loại cáp truyền Fast Ethernet thông dụng",
+  "keywords": [
+   "cáp Fast Ethernet",
+   "100BASE-TX",
+   "100BASE-T4",
+   "100BASE-FX",
+   "loại cáp Fast Ethernet"
+  ]
+ }
+]

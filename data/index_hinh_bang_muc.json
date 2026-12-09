@@ -1,0 +1,3068 @@
+{
+ "hinh": {
+  "1.1": {
+   "chunk_id": "c0008",
+   "trang_in": [
+    "3",
+    "3"
+   ],
+   "section": "Chương 1: Mở đầu › 1.2 Vai trò của mạng truyền thông công nghiệp",
+   "parent_id": "p0004",
+   "duoc_nhac_boi": [
+    "c0009"
+   ]
+  },
+  "1.2": {
+   "chunk_id": "c0012",
+   "trang_in": [
+    "5",
+    "5"
+   ],
+   "section": "Chương 1: Mở đầu › 1.3 Phân loại và đặc trưng các hệ thống MCN",
+   "parent_id": "p0005",
+   "duoc_nhac_boi": [
+    "c0011"
+   ]
+  },
+  "2.1": {
+   "chunk_id": "c0023",
+   "trang_in": [
+    "11",
+    "11"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.1 Các khái niệm cơ bản › 2.1.1 Thông tin, dữ liệu và tín hiệu › Thông tin",
+   "parent_id": "p0013",
+   "duoc_nhac_boi": [
+    "c0022"
+   ]
+  },
+  "2.2": {
+   "chunk_id": "c0029",
+   "trang_in": [
+    "14",
+    "14"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.1 Các khái niệm cơ bản › 2.1.1 Thông tin, dữ liệu và tín hiệu › Tín hiệu",
+   "parent_id": "p0016",
+   "duoc_nhac_boi": [
+    "c0027",
+    "c0030"
+   ]
+  },
+  "2.3": {
+   "chunk_id": "c0034",
+   "trang_in": [
+    "16",
+    "16"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.1 Các khái niệm cơ bản › 2.1.2 Truyền thông, truyền dữ liệu và truyền tín hiệu › Mã hóa/Giải mã",
+   "parent_id": "p0018",
+   "duoc_nhac_boi": [
+    "c0033"
+   ]
+  },
+  "2.4": {
+   "chunk_id": "c0036",
+   "trang_in": [
+    "17",
+    "17"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.1 Các khái niệm cơ bản › 2.1.2 Truyền thông, truyền dữ liệu và truyền tín hiệu › Mã hóa/Giải mã",
+   "parent_id": "p0018",
+   "duoc_nhac_boi": [
+    "c0035",
+    "c0037"
+   ]
+  },
+  "2.5": {
+   "chunk_id": "c0048",
+   "trang_in": [
+    "21",
+    "21"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.2 Chế độ truyền tải › 2.2.1 Truyền bit song song và truyền bit nối tiếp › Truyền bit nối tiếp",
+   "parent_id": "p0025",
+   "duoc_nhac_boi": [
+    "c0046",
+    "c0047"
+   ]
+  },
+  "2.6": {
+   "chunk_id": "c0050",
+   "trang_in": [
+    "22",
+    "22"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.2 Chế độ truyền tải › 2.2.1 Truyền bit song song và truyền bit nối tiếp › Truyền bit nối tiếp",
+   "parent_id": "p0025",
+   "duoc_nhac_boi": [
+    "c0049"
+   ]
+  },
+  "2.7": {
+   "chunk_id": "c0053",
+   "trang_in": [
+    "23",
+    "23"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.2 Chế độ truyền tải › 2.2.3 Truyền một chiều và truyền hai chiều",
+   "parent_id": "p0027",
+   "duoc_nhac_boi": [
+    "c0052"
+   ]
+  },
+  "2.8": {
+   "chunk_id": "c0063",
+   "trang_in": [
+    "28",
+    "28"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.3 Cấu trúc mạng - Topology › 2.3.1 Cấu trúc bus",
+   "parent_id": "p0032",
+   "duoc_nhac_boi": [
+    "c0062"
+   ]
+  },
+  "2.9": {
+   "chunk_id": "c0066",
+   "trang_in": [
+    "30",
+    "30"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.3 Cấu trúc mạng - Topology › 2.3.2 Cấu trúc mạch vòng (tích cực)",
+   "parent_id": "p0033",
+   "duoc_nhac_boi": [
+    "c0067"
+   ]
+  },
+  "2.10": {
+   "chunk_id": "c0068",
+   "trang_in": [
+    "31",
+    "31"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.3 Cấu trúc mạng - Topology › 2.3.2 Cấu trúc mạch vòng (tích cực)",
+   "parent_id": "p0033",
+   "duoc_nhac_boi": [
+    "c0067"
+   ]
+  },
+  "2.11": {
+   "chunk_id": "c0070",
+   "trang_in": [
+    "31",
+    "31"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.3 Cấu trúc mạng - Topology › 2.3.2 Cấu trúc mạch vòng (tích cực)",
+   "parent_id": "p0033",
+   "duoc_nhac_boi": [
+    "c0069"
+   ]
+  },
+  "2.12": {
+   "chunk_id": "c0072",
+   "trang_in": [
+    "32",
+    "32"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.3 Cấu trúc mạng - Topology › 2.3.3 Cấu trúc hình sao",
+   "parent_id": "p0034",
+   "duoc_nhac_boi": []
+  },
+  "2.13": {
+   "chunk_id": "c0074",
+   "trang_in": [
+    "33",
+    "33"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.3 Cấu trúc mạng - Topology › 2.3.4 Cấu trúc cây",
+   "parent_id": "p0035",
+   "duoc_nhac_boi": [
+    "c0073"
+   ]
+  },
+  "2.14": {
+   "chunk_id": "c0077",
+   "trang_in": [
+    "35",
+    "35"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.4 Kiến trúc giao thức › 2.4.1 Dịch vụ truyền thông",
+   "parent_id": "p0037",
+   "duoc_nhac_boi": [
+    "c0076"
+   ]
+  },
+  "2.15": {
+   "chunk_id": "c0090",
+   "trang_in": [
+    "39",
+    "39"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.4 Kiến trúc giao thức › 2.4.3 Mô hình lớp",
+   "parent_id": "p0039",
+   "duoc_nhac_boi": [
+    "c0088"
+   ]
+  },
+  "2.16": {
+   "chunk_id": "c0093",
+   "trang_in": [
+    "41",
+    "41"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.4 Kiến trúc giao thức › 2.4.4 Kiến trúc giao thức OSI",
+   "parent_id": "p0040",
+   "duoc_nhac_boi": [
+    "c0092"
+   ]
+  },
+  "2.17": {
+   "chunk_id": "c0102",
+   "trang_in": [
+    "47",
+    "47"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.4 Kiến trúc giao thức › 2.4.4 Kiến trúc giao thức OSI › Lớp vật lý (physical layer)",
+   "parent_id": "p0047",
+   "duoc_nhac_boi": [
+    "c0101"
+   ]
+  },
+  "2.18": {
+   "chunk_id": "c0106",
+   "trang_in": [
+    "49",
+    "49"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.4 Kiến trúc giao thức › 2.4.5 Kiến trúc giao thức TCP/IP › Lớp ứng dụng",
+   "parent_id": "p0048",
+   "duoc_nhac_boi": [
+    "c0104"
+   ]
+  },
+  "2.19": {
+   "chunk_id": "c0117",
+   "trang_in": [
+    "56",
+    "56"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.5 Truy nhập bus › 2.5.1 Đặt vấn đề",
+   "parent_id": "p0050",
+   "duoc_nhac_boi": [
+    "c0116"
+   ]
+  },
+  "2.20": {
+   "chunk_id": "c0120",
+   "trang_in": [
+    "57",
+    "57"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.5 Truy nhập bus › 2.5.2 Chủ/tớ (Master/Slave)",
+   "parent_id": "p0051",
+   "duoc_nhac_boi": []
+  },
+  "2.21": {
+   "chunk_id": "c0123",
+   "trang_in": [
+    "58",
+    "58"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.5 Truy nhập bus › 2.5.2 Chủ/tớ (Master/Slave)",
+   "parent_id": "p0051",
+   "duoc_nhac_boi": [
+    "c0122"
+   ]
+  },
+  "2.22": {
+   "chunk_id": "c0126",
+   "trang_in": [
+    "59",
+    "59"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.5 Truy nhập bus › 2.5.3 TDMA",
+   "parent_id": "p0052",
+   "duoc_nhac_boi": [
+    "c0127"
+   ]
+  },
+  "2.23": {
+   "chunk_id": "c0129",
+   "trang_in": [
+    "60",
+    "60"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.5 Truy nhập bus › 2.5.4 Token Passing",
+   "parent_id": "p0053",
+   "duoc_nhac_boi": []
+  },
+  "2.24": {
+   "chunk_id": "c0132",
+   "trang_in": [
+    "62",
+    "62"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.5 Truy nhập bus › 2.5.4 Token Passing",
+   "parent_id": "p0053",
+   "duoc_nhac_boi": []
+  },
+  "2.25": {
+   "chunk_id": "c0134",
+   "trang_in": [
+    "63",
+    "63"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.5 Truy nhập bus › 2.5.5 CSMA/CD › Nguyên tắc làm việc",
+   "parent_id": "p0054",
+   "duoc_nhac_boi": [
+    "c0135"
+   ]
+  },
+  "2.26": {
+   "chunk_id": "c0138",
+   "trang_in": [
+    "65",
+    "65"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.5 Truy nhập bus › 2.5.6 CSMA/CA › Nguyên tắc làm việc",
+   "parent_id": "p0055",
+   "duoc_nhac_boi": [
+    "c0139"
+   ]
+  },
+  "2.27": {
+   "chunk_id": "c0180",
+   "trang_in": [
+    "78",
+    "78"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.7 Mã hóa bit › 2.7.2 NRZ, RZ",
+   "parent_id": "p0063",
+   "duoc_nhac_boi": [
+    "c0179"
+   ]
+  },
+  "2.28": {
+   "chunk_id": "c0183",
+   "trang_in": [
+    "79",
+    "79"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.7 Mã hóa bit › 2.7.3 Mã Manchester",
+   "parent_id": "p0064",
+   "duoc_nhac_boi": [
+    "c0182"
+   ]
+  },
+  "2.29": {
+   "chunk_id": "c0185",
+   "trang_in": [
+    "80",
+    "80"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.7 Mã hóa bit › 2.7.5 FSK",
+   "parent_id": "p0066",
+   "duoc_nhac_boi": [
+    "c0184"
+   ]
+  },
+  "2.30": {
+   "chunk_id": "c0191",
+   "trang_in": [
+    "82",
+    "82"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.1 Phương thức truyền dẫn tín hiệu › Truyền dẫn không đối xứng",
+   "parent_id": "p0070",
+   "duoc_nhac_boi": [
+    "c0190"
+   ]
+  },
+  "2.31": {
+   "chunk_id": "c0194",
+   "trang_in": [
+    "83",
+    "83"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.1 Phương thức truyền dẫn tín hiệu › Truyền dẫn chênh lệch đối xứng",
+   "parent_id": "p0071",
+   "duoc_nhac_boi": [
+    "c0193"
+   ]
+  },
+  "2.32": {
+   "chunk_id": "c0195",
+   "trang_in": [
+    "84",
+    "84"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.1 Phương thức truyền dẫn tín hiệu › Truyền dẫn chênh lệch đối xứng",
+   "parent_id": "p0071",
+   "duoc_nhac_boi": [
+    "c0197"
+   ]
+  },
+  "2.33": {
+   "chunk_id": "c0196",
+   "trang_in": [
+    "84",
+    "84"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.1 Phương thức truyền dẫn tín hiệu › Truyền dẫn chênh lệch đối xứng",
+   "parent_id": "p0071",
+   "duoc_nhac_boi": [
+    "c0197"
+   ]
+  },
+  "2.34": {
+   "chunk_id": "c0200",
+   "trang_in": [
+    "85",
+    "85"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.2 RS-232",
+   "parent_id": "p0073",
+   "duoc_nhac_boi": [
+    "c0199"
+   ]
+  },
+  "2.35": {
+   "chunk_id": "c0203",
+   "trang_in": [
+    "86",
+    "86"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.2 RS-232 › Đặc tính điện học",
+   "parent_id": "p0074",
+   "duoc_nhac_boi": [
+    "c0202"
+   ]
+  },
+  "2.36": {
+   "chunk_id": "c0207",
+   "trang_in": [
+    "88",
+    "88"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.2 RS-232 › Giao diện cơ học",
+   "parent_id": "p0075",
+   "duoc_nhac_boi": [
+    "c0206"
+   ]
+  },
+  "2.37": {
+   "chunk_id": "c0209",
+   "trang_in": [
+    "89",
+    "89"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.2 RS-232 › Giao diện cơ học",
+   "parent_id": "p0075",
+   "duoc_nhac_boi": [
+    "c0206"
+   ]
+  },
+  "2.38": {
+   "chunk_id": "c0211",
+   "trang_in": [
+    "90",
+    "90"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.2 RS-232 › Chế độ làm việc",
+   "parent_id": "p0076",
+   "duoc_nhac_boi": [
+    "c0210"
+   ]
+  },
+  "2.39": {
+   "chunk_id": "c0218",
+   "trang_in": [
+    "92",
+    "92"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.4 RS-485 › Đặc tính điện học",
+   "parent_id": "p0078",
+   "duoc_nhac_boi": [
+    "c0217"
+   ]
+  },
+  "2.40": {
+   "chunk_id": "c0221",
+   "trang_in": [
+    "93",
+    "93"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.4 RS-485 › Số trạm tham gia",
+   "parent_id": "p0079",
+   "duoc_nhac_boi": [
+    "c0219"
+   ]
+  },
+  "2.41": {
+   "chunk_id": "c0223",
+   "trang_in": [
+    "93",
+    "93"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.4 RS-485 › Số trạm tham gia",
+   "parent_id": "p0079",
+   "duoc_nhac_boi": [
+    "c0220"
+   ]
+  },
+  "2.42": {
+   "chunk_id": "c0225",
+   "trang_in": [
+    "94",
+    "94"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.4 RS-485 › Tốc độ truyền tải và chiều dài dây dẫn",
+   "parent_id": "p0080",
+   "duoc_nhac_boi": [
+    "c0224"
+   ]
+  },
+  "2.43": {
+   "chunk_id": "c0227",
+   "trang_in": [
+    "95",
+    "95"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.4 RS-485 › Cấu hình mạng",
+   "parent_id": "p0081",
+   "duoc_nhac_boi": [
+    "c0226"
+   ]
+  },
+  "2.44": {
+   "chunk_id": "c0231",
+   "trang_in": [
+    "96",
+    "96"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.4 RS-485 › Trở đầu cuối",
+   "parent_id": "p0083",
+   "duoc_nhac_boi": [
+    "c0228"
+   ]
+  },
+  "2.45": {
+   "chunk_id": "c0233",
+   "trang_in": [
+    "97",
+    "97"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.4 RS-485 › Trở đầu cuối",
+   "parent_id": "p0083",
+   "duoc_nhac_boi": [
+    "c0232"
+   ]
+  },
+  "3.1": {
+   "chunk_id": "c0247",
+   "trang_in": [
+    "103",
+    "103"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn",
+   "parent_id": "p0088",
+   "duoc_nhac_boi": [
+    "c0246"
+   ]
+  },
+  "3.2": {
+   "chunk_id": "c0250",
+   "trang_in": [
+    "104",
+    "104"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.1 Đôi dây xoắn",
+   "parent_id": "p0089",
+   "duoc_nhac_boi": [
+    "c0249"
+   ]
+  },
+  "3.3": {
+   "chunk_id": "c0252",
+   "trang_in": [
+    "105",
+    "105"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.1 Đôi dây xoắn",
+   "parent_id": "p0089",
+   "duoc_nhac_boi": [
+    "c0251"
+   ]
+  },
+  "3.4": {
+   "chunk_id": "c0256",
+   "trang_in": [
+    "106",
+    "106"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.1 Đôi dây xoắn",
+   "parent_id": "p0089",
+   "duoc_nhac_boi": [
+    "c0255"
+   ]
+  },
+  "3.5": {
+   "chunk_id": "c0259",
+   "trang_in": [
+    "106",
+    "106"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.2 Cáp đồng trục",
+   "parent_id": "p0090",
+   "duoc_nhac_boi": [
+    "c0258"
+   ]
+  },
+  "3.6": {
+   "chunk_id": "c0261",
+   "trang_in": [
+    "107",
+    "107"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.2 Cáp đồng trục",
+   "parent_id": "p0090",
+   "duoc_nhac_boi": [
+    "c0260"
+   ]
+  },
+  "3.7": {
+   "chunk_id": "c0263",
+   "trang_in": [
+    "108",
+    "108"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.3 Cáp quang",
+   "parent_id": "p0091",
+   "duoc_nhac_boi": [
+    "c0262"
+   ]
+  },
+  "3.8": {
+   "chunk_id": "c0265",
+   "trang_in": [
+    "109",
+    "109"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.3 Cáp quang",
+   "parent_id": "p0091",
+   "duoc_nhac_boi": [
+    "c0264"
+   ]
+  },
+  "3.9": {
+   "chunk_id": "c0268",
+   "trang_in": [
+    "110",
+    "110"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.3 Cáp quang",
+   "parent_id": "p0091",
+   "duoc_nhac_boi": [
+    "c0266"
+   ]
+  },
+  "3.10": {
+   "chunk_id": "c0273",
+   "trang_in": [
+    "113",
+    "113"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.1 Cấu trúc giao diện mạng",
+   "parent_id": "p0094",
+   "duoc_nhac_boi": [
+    "c0272"
+   ]
+  },
+  "3.11": {
+   "chunk_id": "c0275",
+   "trang_in": [
+    "114",
+    "114"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.1 Cấu trúc giao diện mạng",
+   "parent_id": "p0094",
+   "duoc_nhac_boi": [
+    "c0274"
+   ]
+  },
+  "3.12": {
+   "chunk_id": "c0278",
+   "trang_in": [
+    "116",
+    "116"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.2 Ghép nối PLC › Module giao diện mạng",
+   "parent_id": "p0095",
+   "duoc_nhac_boi": [
+    "c0277"
+   ]
+  },
+  "3.13": {
+   "chunk_id": "c0279",
+   "trang_in": [
+    "116",
+    "116"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.2 Ghép nối PLC › Module giao diện mạng",
+   "parent_id": "p0095",
+   "duoc_nhac_boi": [
+    "c0277"
+   ]
+  },
+  "3.14": {
+   "chunk_id": "c0281",
+   "trang_in": [
+    "117",
+    "117"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.2 Ghép nối PLC › CPU tích hợp giao diện mạng",
+   "parent_id": "p0095",
+   "duoc_nhac_boi": [
+    "c0280"
+   ]
+  },
+  "3.15": {
+   "chunk_id": "c0283",
+   "trang_in": [
+    "117",
+    "117"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.2 Ghép nối PLC › CPU tích hợp giao diện mạng",
+   "parent_id": "p0095",
+   "duoc_nhac_boi": [
+    "c0282"
+   ]
+  },
+  "3.16": {
+   "chunk_id": "c0287",
+   "trang_in": [
+    "119",
+    "119"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.3 Ghép nối PC › Card giao diện mạng",
+   "parent_id": "p0096",
+   "duoc_nhac_boi": [
+    "c0286"
+   ]
+  },
+  "3.17": {
+   "chunk_id": "c0290",
+   "trang_in": [
+    "120",
+    "120"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.3 Ghép nối PC › Bộ thích ứng mạng qua cổng nối tiếp/song song",
+   "parent_id": "p0096",
+   "duoc_nhac_boi": [
+    "c0289"
+   ]
+  },
+  "3.18": {
+   "chunk_id": "c0294",
+   "trang_in": [
+    "121",
+    "121"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.4 Ghép nối vào/ra phân tán",
+   "parent_id": "p0097",
+   "duoc_nhac_boi": [
+    "c0293"
+   ]
+  },
+  "3.19": {
+   "chunk_id": "c0296",
+   "trang_in": [
+    "121",
+    "121"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.5 Ghép nối các thiết bị trường",
+   "parent_id": "p0098",
+   "duoc_nhac_boi": [
+    "c0295"
+   ]
+  },
+  "3.20": {
+   "chunk_id": "c0297",
+   "trang_in": [
+    "122",
+    "122"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.5 Ghép nối các thiết bị trường",
+   "parent_id": "p0098",
+   "duoc_nhac_boi": [
+    "c0295",
+    "c0296"
+   ]
+  },
+  "3.21": {
+   "chunk_id": "c0299",
+   "trang_in": [
+    "122",
+    "122"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.2 Giao diện mạng › 3.2.5 Ghép nối các thiết bị trường",
+   "parent_id": "p0098",
+   "duoc_nhac_boi": [
+    "c0298"
+   ]
+  },
+  "3.22": {
+   "chunk_id": "c0301",
+   "trang_in": [
+    "123",
+    "123"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.3 Phần mềm trong hệ thống mạng",
+   "parent_id": "p0099",
+   "duoc_nhac_boi": [
+    "c0300"
+   ]
+  },
+  "3.23": {
+   "chunk_id": "c0311",
+   "trang_in": [
+    "127",
+    "127"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.4 Thiết bị liên kết mạng › 3.4.1 Bộ lặp",
+   "parent_id": "p0101",
+   "duoc_nhac_boi": [
+    "c0310"
+   ]
+  },
+  "3.24": {
+   "chunk_id": "c0314",
+   "trang_in": [
+    "128",
+    "128"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.4 Thiết bị liên kết mạng › 3.4.2 Cầu nối",
+   "parent_id": "p0102",
+   "duoc_nhac_boi": [
+    "c0313"
+   ]
+  },
+  "3.25": {
+   "chunk_id": "c0316",
+   "trang_in": [
+    "129",
+    "129"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.4 Thiết bị liên kết mạng › 3.4.3 Router",
+   "parent_id": "p0103",
+   "duoc_nhac_boi": [
+    "c0315"
+   ]
+  },
+  "3.26": {
+   "chunk_id": "c0319",
+   "trang_in": [
+    "130",
+    "130"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.4 Thiết bị liên kết mạng › 3.4.4 Gateway",
+   "parent_id": "p0104",
+   "duoc_nhac_boi": [
+    "c0318"
+   ]
+  },
+  "3.27": {
+   "chunk_id": "c0322",
+   "trang_in": [
+    "131",
+    "131"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.5 Các linh kiện mạng khác › Bộ nối (connector)",
+   "parent_id": "p0105",
+   "duoc_nhac_boi": [
+    "c0321"
+   ]
+  },
+  "3.28": {
+   "chunk_id": "c0325",
+   "trang_in": [
+    "132",
+    "132"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.5 Các linh kiện mạng khác › Bộ chia (hub)",
+   "parent_id": "p0105",
+   "duoc_nhac_boi": [
+    "c0324",
+    "c0326"
+   ]
+  },
+  "4.1": {
+   "chunk_id": "c0332",
+   "trang_in": [
+    "135",
+    "135"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.1 Kiến trúc giao thức",
+   "parent_id": "p0108",
+   "duoc_nhac_boi": [
+    "c0331"
+   ]
+  },
+  "4.2": {
+   "chunk_id": "c0341",
+   "trang_in": [
+    "139",
+    "139"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.3 Truy nhập bus",
+   "parent_id": "p0110",
+   "duoc_nhac_boi": [
+    "c0340"
+   ]
+  },
+  "4.3": {
+   "chunk_id": "c0345",
+   "trang_in": [
+    "141",
+    "141"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.4 Dịch vụ truyền dữ liệu",
+   "parent_id": "p0111",
+   "duoc_nhac_boi": [
+    "c0343"
+   ]
+  },
+  "4.4": {
+   "chunk_id": "c0355",
+   "trang_in": [
+    "143",
+    "143"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.5 Cấu trúc bức điện",
+   "parent_id": "p0112",
+   "duoc_nhac_boi": []
+  },
+  "4.5": {
+   "chunk_id": "c0358",
+   "trang_in": [
+    "144",
+    "144"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.6 PROFIBUS-FMS",
+   "parent_id": "p0113",
+   "duoc_nhac_boi": []
+  },
+  "4.6": {
+   "chunk_id": "c0367",
+   "trang_in": [
+    "148",
+    "148"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.6 PROFIBUS-FMS › Quan hệ giao tiếp",
+   "parent_id": "p0117",
+   "duoc_nhac_boi": []
+  },
+  "4.7": {
+   "chunk_id": "c0378",
+   "trang_in": [
+    "154",
+    "154"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.7 PROFIBUS-DP › Trao đổi dữ liệu tuần hoàn",
+   "parent_id": "p0122",
+   "duoc_nhac_boi": [
+    "c0377"
+   ]
+  },
+  "4.8": {
+   "chunk_id": "c0383",
+   "trang_in": [
+    "156",
+    "156"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.7 PROFIBUS-DP › Giao tiếp trực tiếp giữa các trạm tớ (DXB)",
+   "parent_id": "p0125",
+   "duoc_nhac_boi": [
+    "c0382"
+   ]
+  },
+  "4.9": {
+   "chunk_id": "c0387",
+   "trang_in": [
+    "158",
+    "158"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.8 PROFIBUS-PA › Kiến trúc giao thức",
+   "parent_id": "p0127",
+   "duoc_nhac_boi": [
+    "c0386"
+   ]
+  },
+  "4.10": {
+   "chunk_id": "c0395",
+   "trang_in": [
+    "162",
+    "162"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.2 CAN › 4.2.1 Kiến trúc giao thức",
+   "parent_id": "p0130",
+   "duoc_nhac_boi": [
+    "c0394"
+   ]
+  },
+  "4.11": {
+   "chunk_id": "c0401",
+   "trang_in": [
+    "165",
+    "165"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.2 CAN › 4.2.4 Cấu trúc bức điện › Khung dữ liệu / yêu cầu dữ liệu",
+   "parent_id": "p0134",
+   "duoc_nhac_boi": [
+    "c0402"
+   ]
+  },
+  "4.12": {
+   "chunk_id": "c0404",
+   "trang_in": [
+    "167",
+    "167"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.2 CAN › 4.2.4 Cấu trúc bức điện › Khung lỗi",
+   "parent_id": "p0135",
+   "duoc_nhac_boi": [
+    "c0406"
+   ]
+  },
+  "4.13": {
+   "chunk_id": "c0407",
+   "trang_in": [
+    "168",
+    "168"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.2 CAN › 4.2.4 Cấu trúc bức điện › Khung quá tải",
+   "parent_id": "p0136",
+   "duoc_nhac_boi": []
+  },
+  "4.14": {
+   "chunk_id": "c0421",
+   "trang_in": [
+    "176",
+    "176"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.3 DeviceNet › 4.3.2 Mô hình đối tượng",
+   "parent_id": "p0144",
+   "duoc_nhac_boi": [
+    "c0420"
+   ]
+  },
+  "4.15": {
+   "chunk_id": "c0423",
+   "trang_in": [
+    "177",
+    "177"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.3 DeviceNet › 4.3.3 Mô hình địa chỉ",
+   "parent_id": "p0145",
+   "duoc_nhac_boi": [
+    "c0422"
+   ]
+  },
+  "4.16": {
+   "chunk_id": "c0435",
+   "trang_in": [
+    "184",
+    "184"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.4 Modbus › 4.4.1 Cơ chế giao tiếp › Chu trình yêu cầu-đáp ứng",
+   "parent_id": "p0150",
+   "duoc_nhac_boi": [
+    "c0434"
+   ]
+  },
+  "4.17": {
+   "chunk_id": "c0446",
+   "trang_in": [
+    "186",
+    "186"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.4 Modbus › 4.4.3 Cấu trúc bức điện › Khung ASCII",
+   "parent_id": "p0153",
+   "duoc_nhac_boi": [
+    "c0445"
+   ]
+  },
+  "4.18": {
+   "chunk_id": "c0449",
+   "trang_in": [
+    "187",
+    "187"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.4 Modbus › 4.4.3 Cấu trúc bức điện › Khung RTU",
+   "parent_id": "p0154",
+   "duoc_nhac_boi": [
+    "c0448"
+   ]
+  },
+  "4.19": {
+   "chunk_id": "c0459",
+   "trang_in": [
+    "191",
+    "191"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.4 Modbus › 4.4.5 Modbus Plus › Khung Modbus trên mạng Modbus Plus",
+   "parent_id": "p0159",
+   "duoc_nhac_boi": [
+    "c0458",
+    "c0460"
+   ]
+  },
+  "4.20": {
+   "chunk_id": "c0464",
+   "trang_in": [
+    "194",
+    "194"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.5 INTERBUS › 4.5.1 Kiến trúc giao thức",
+   "parent_id": "p0162",
+   "duoc_nhac_boi": [
+    "c0463"
+   ]
+  },
+  "4.21": {
+   "chunk_id": "c0466",
+   "trang_in": [
+    "195",
+    "195"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.5 INTERBUS › 4.5.2 Cấu trúc mạng và kỹ thuật truyền dẫn",
+   "parent_id": "p0163",
+   "duoc_nhac_boi": [
+    "c0465"
+   ]
+  },
+  "4.22": {
+   "chunk_id": "c0470",
+   "trang_in": [
+    "197",
+    "197"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.5 INTERBUS › 4.5.3 Cơ chế giao tiếp",
+   "parent_id": "p0164",
+   "duoc_nhac_boi": [
+    "c0469"
+   ]
+  },
+  "4.23": {
+   "chunk_id": "c0472",
+   "trang_in": [
+    "198",
+    "198"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.5 INTERBUS › 4.5.3 Cơ chế giao tiếp",
+   "parent_id": "p0164",
+   "duoc_nhac_boi": [
+    "c0471"
+   ]
+  },
+  "4.24": {
+   "chunk_id": "c0475",
+   "trang_in": [
+    "199",
+    "199"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.5 INTERBUS › 4.5.4 Cấu trúc bức điện",
+   "parent_id": "p0165",
+   "duoc_nhac_boi": [
+    "c0474"
+   ]
+  },
+  "4.25": {
+   "chunk_id": "c0477",
+   "trang_in": [
+    "200",
+    "200"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.5 INTERBUS › 4.5.4 Cấu trúc bức điện",
+   "parent_id": "p0165",
+   "duoc_nhac_boi": [
+    "c0476"
+   ]
+  },
+  "4.26": {
+   "chunk_id": "c0484",
+   "trang_in": [
+    "204",
+    "204"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.6 AS-i",
+   "parent_id": "p0168",
+   "duoc_nhac_boi": [
+    "c0483"
+   ]
+  },
+  "4.27": {
+   "chunk_id": "c0487",
+   "trang_in": [
+    "205",
+    "205"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.6 AS-i › 4.6.2 Cấu trúc mạng và cáp truyền",
+   "parent_id": "p0170",
+   "duoc_nhac_boi": [
+    "c0486"
+   ]
+  },
+  "4.28": {
+   "chunk_id": "c0489",
+   "trang_in": [
+    "206",
+    "206"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.6 AS-i › 4.6.2 Cấu trúc mạng và cáp truyền",
+   "parent_id": "p0170",
+   "duoc_nhac_boi": [
+    "c0488"
+   ]
+  },
+  "4.29": {
+   "chunk_id": "c0493",
+   "trang_in": [
+    "208",
+    "208"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.6 AS-i › 4.6.4 Cấu trúc bức điện",
+   "parent_id": "p0172",
+   "duoc_nhac_boi": [
+    "c0492"
+   ]
+  },
+  "4.30": {
+   "chunk_id": "c0495",
+   "trang_in": [
+    "208",
+    "208"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.6 AS-i › 4.6.4 Cấu trúc bức điện",
+   "parent_id": "p0172",
+   "duoc_nhac_boi": [
+    "c0494"
+   ]
+  },
+  "4.31": {
+   "chunk_id": "c0497",
+   "trang_in": [
+    "209",
+    "209"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.6 AS-i › 4.6.5 Mã hóa bit",
+   "parent_id": "p0173",
+   "duoc_nhac_boi": [
+    "c0496"
+   ]
+  },
+  "4.32": {
+   "chunk_id": "c0503",
+   "trang_in": [
+    "213",
+    "213"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.7 Foundation Fieldbus › 4.7.1 Kiến trúc giao thức",
+   "parent_id": "p0177",
+   "duoc_nhac_boi": [
+    "c0502"
+   ]
+  },
+  "4.33": {
+   "chunk_id": "c0507",
+   "trang_in": [
+    "214",
+    "214"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.7 Foundation Fieldbus › 4.7.2 Cấu trúc mạng và kỹ thuật truyền dẫn",
+   "parent_id": "p0178",
+   "duoc_nhac_boi": [
+    "c0506"
+   ]
+  },
+  "4.34": {
+   "chunk_id": "c0509",
+   "trang_in": [
+    "215",
+    "215"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.7 Foundation Fieldbus › 4.7.2 Cấu trúc mạng và kỹ thuật truyền dẫn",
+   "parent_id": "p0178",
+   "duoc_nhac_boi": [
+    "c0508"
+   ]
+  },
+  "4.35": {
+   "chunk_id": "c0512",
+   "trang_in": [
+    "217",
+    "217"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.7 Foundation Fieldbus › 4.7.3 Cơ chế giao tiếp",
+   "parent_id": "p0179",
+   "duoc_nhac_boi": [
+    "c0510",
+    "c0511"
+   ]
+  },
+  "4.36": {
+   "chunk_id": "c0514",
+   "trang_in": [
+    "218",
+    "218"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.7 Foundation Fieldbus › 4.7.4 Cấu trúc bức điện",
+   "parent_id": "p0180",
+   "duoc_nhac_boi": [
+    "c0513"
+   ]
+  },
+  "4.37": {
+   "chunk_id": "c0515",
+   "trang_in": [
+    "218",
+    "218"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.7 Foundation Fieldbus › 4.7.4 Cấu trúc bức điện",
+   "parent_id": "p0180",
+   "duoc_nhac_boi": [
+    "c0513"
+   ]
+  },
+  "4.38": {
+   "chunk_id": "c0518",
+   "trang_in": [
+    "220",
+    "220"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.7 Foundation Fieldbus › 4.7.5 Dịch vụ giao tiếp › Fieldbus Message Specification (FMS)",
+   "parent_id": "p0181",
+   "duoc_nhac_boi": [
+    "c0517"
+   ]
+  },
+  "4.39": {
+   "chunk_id": "c0523",
+   "trang_in": [
+    "222",
+    "222"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.7 Foundation Fieldbus › 4.7.6 Khối chức năng ứng dụng › Khối biến đổi",
+   "parent_id": "p0182",
+   "duoc_nhac_boi": [
+    "c0521"
+   ]
+  },
+  "4.40": {
+   "chunk_id": "c0525",
+   "trang_in": [
+    "223",
+    "223"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.7 Foundation Fieldbus › 4.7.6 Khối chức năng ứng dụng › Khối biến đổi",
+   "parent_id": "p0182",
+   "duoc_nhac_boi": [
+    "c0524"
+   ]
+  },
+  "4.41": {
+   "chunk_id": "c0530",
+   "trang_in": [
+    "224",
+    "224"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.1 Kiến trúc giao thức",
+   "parent_id": "p0185",
+   "duoc_nhac_boi": [
+    "c0529"
+   ]
+  },
+  "4.42": {
+   "chunk_id": "c0535",
+   "trang_in": [
+    "226",
+    "226"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.2 Cấu trúc mạng và kỹ thuật truyền dẫn",
+   "parent_id": "p0186",
+   "duoc_nhac_boi": [
+    "c0534"
+   ]
+  },
+  "4.43": {
+   "chunk_id": "c0539",
+   "trang_in": [
+    "228",
+    "228"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.4 Cấu trúc bức điện",
+   "parent_id": "p0188",
+   "duoc_nhac_boi": [
+    "c0538"
+   ]
+  },
+  "4.44": {
+   "chunk_id": "c0545",
+   "trang_in": [
+    "231",
+    "231"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.6 Hiệu suất đường truyền và tính năng thời gian thực",
+   "parent_id": "p0190",
+   "duoc_nhac_boi": [
+    "c0543"
+   ]
+  },
+  "4.45": {
+   "chunk_id": "c0548",
+   "trang_in": [
+    "232",
+    "232"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.7 Mạng LAN 802.3 chuyển mạch",
+   "parent_id": "p0191",
+   "duoc_nhac_boi": [
+    "c0549"
+   ]
+  },
+  "4.46": {
+   "chunk_id": "c0556",
+   "trang_in": [
+    "235",
+    "235"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.9 High Speed Ethernet › Cấp phát địa chỉ động",
+   "parent_id": "p0193",
+   "duoc_nhac_boi": [
+    "c0554"
+   ]
+  },
+  "4.47": {
+   "chunk_id": "c0558",
+   "trang_in": [
+    "236",
+    "236"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.9 High Speed Ethernet › Khối chức năng linh hoạt",
+   "parent_id": "p0193",
+   "duoc_nhac_boi": [
+    "c0557"
+   ]
+  },
+  "5.1": {
+   "chunk_id": "c0583",
+   "trang_in": [
+    "247",
+    "247"
+   ],
+   "section": "Chương 5: Một số vấn đề trong tích hợp hệ thống › 5.3 Một số chuẩn phần mềm tích hợp hệ thống › 5.3.1 Chuẩn IEC 61131-5 › Dịch vụ giao tiếp",
+   "parent_id": "p0203",
+   "duoc_nhac_boi": []
+  },
+  "5.2": {
+   "chunk_id": "c0593",
+   "trang_in": [
+    "251",
+    "251"
+   ],
+   "section": "Chương 5: Một số vấn đề trong tích hợp hệ thống › 5.3 Một số chuẩn phần mềm tích hợp hệ thống › 5.3.2 OPC (OLE for Process Control) › Tổng quan về kiến trúc OPC",
+   "parent_id": "p0205",
+   "duoc_nhac_boi": [
+    "c0594"
+   ]
+  },
+  "5.3": {
+   "chunk_id": "c0596",
+   "trang_in": [
+    "252",
+    "252"
+   ],
+   "section": "Chương 5: Một số vấn đề trong tích hợp hệ thống › 5.3 Một số chuẩn phần mềm tích hợp hệ thống › 5.3.2 OPC (OLE for Process Control) › OPC Custom Interfaces",
+   "parent_id": "p0206",
+   "duoc_nhac_boi": [
+    "c0595"
+   ]
+  }
+ },
+ "bang": {
+  "2.1": {
+   "chunk_id": "c0113",
+   "trang_in": [
+    "53",
+    "53"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.4 Kiến trúc giao thức › 2.4.6 Chuẩn MMS",
+   "parent_id": "p0049",
+   "duoc_nhac_boi": [
+    "c0112"
+   ]
+  },
+  "2.2": {
+   "chunk_id": "c0205",
+   "trang_in": [
+    "87",
+    "87"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.2 RS-232 › Đặc tính điện học",
+   "parent_id": "p0074",
+   "duoc_nhac_boi": [
+    "c0204"
+   ]
+  },
+  "2.3": {
+   "chunk_id": "c0213",
+   "trang_in": [
+    "90",
+    "90"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.3 RS-422",
+   "parent_id": "p0077",
+   "duoc_nhac_boi": [
+    "c0212"
+   ]
+  },
+  "2.4": {
+   "chunk_id": "c0216",
+   "trang_in": [
+    "91",
+    "91"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.4 RS-485 › Đặc tính điện học",
+   "parent_id": "p0078",
+   "duoc_nhac_boi": [
+    "c0215"
+   ]
+  },
+  "2.5": {
+   "chunk_id": "c0237",
+   "trang_in": [
+    "99",
+    "99"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.5 MBP (IEC 1158-2)",
+   "parent_id": "p0085",
+   "duoc_nhac_boi": [
+    "c0236"
+   ]
+  },
+  "2.6": {
+   "chunk_id": "c0239",
+   "trang_in": [
+    "99",
+    "99"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.5 MBP (IEC 1158-2)",
+   "parent_id": "p0085",
+   "duoc_nhac_boi": [
+    "c0238"
+   ]
+  },
+  "2.7": {
+   "chunk_id": "c0241",
+   "trang_in": [
+    "100",
+    "100"
+   ],
+   "section": "Chương 2: Cơ sở kỹ thuật › 2.8 Kỹ thuật truyền dẫn › 2.8.5 MBP (IEC 1158-2)",
+   "parent_id": "p0085",
+   "duoc_nhac_boi": [
+    "c0240"
+   ]
+  },
+  "3.1": {
+   "chunk_id": "c0254",
+   "trang_in": [
+    "105",
+    "105"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.1 Đôi dây xoắn",
+   "parent_id": "p0089",
+   "duoc_nhac_boi": [
+    "c0253"
+   ]
+  },
+  "3.2": {
+   "chunk_id": "c0267",
+   "trang_in": [
+    "110",
+    "110"
+   ],
+   "section": "Chương 3: Các thành phần hệ thống mạng › 3.1 Phương tiện truyền dẫn › 3.1.3 Cáp quang",
+   "parent_id": "p0091",
+   "duoc_nhac_boi": [
+    "c0266"
+   ]
+  },
+  "4.1": {
+   "chunk_id": "c0335",
+   "trang_in": [
+    "137",
+    "137"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.2 Cấu trúc mạng và kỹ thuật truyền dẫn › Truyền dẫn với RS-485",
+   "parent_id": "p0109",
+   "duoc_nhac_boi": [
+    "c0334"
+   ]
+  },
+  "4.10": {
+   "chunk_id": "c0533",
+   "trang_in": [
+    "225",
+    "225"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.2 Cấu trúc mạng và kỹ thuật truyền dẫn",
+   "parent_id": "p0186",
+   "duoc_nhac_boi": [
+    "c0532"
+   ]
+  },
+  "4.11": {
+   "chunk_id": "c0551",
+   "trang_in": [
+    "233",
+    "233"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.8 Fast Ethernet",
+   "parent_id": "p0192",
+   "duoc_nhac_boi": [
+    "c0550"
+   ]
+  },
+  "4.12": {
+   "chunk_id": "c0561",
+   "trang_in": [
+    "237",
+    "237"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.8 Ethernet › 4.8.11 Ghi chú và tài liệu tham khảo",
+   "parent_id": "p0195",
+   "duoc_nhac_boi": [
+    "c0559"
+   ]
+  },
+  "4.2": {
+   "chunk_id": "c0353",
+   "trang_in": [
+    "142",
+    "142"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.5 Cấu trúc bức điện",
+   "parent_id": "p0112",
+   "duoc_nhac_boi": []
+  },
+  "4.3": {
+   "chunk_id": "c0365",
+   "trang_in": [
+    "147",
+    "147"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.6 PROFIBUS-FMS › Mô tả đối tượng",
+   "parent_id": "p0116",
+   "duoc_nhac_boi": [
+    "c0364"
+   ]
+  },
+  "4.4": {
+   "chunk_id": "c0370",
+   "trang_in": [
+    "149",
+    "150"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.1 PROFIBUS › 4.1.6 PROFIBUS-FMS › Dịch vụ truyền thông",
+   "parent_id": "p0118",
+   "duoc_nhac_boi": [
+    "c0369"
+   ]
+  },
+  "4.5": {
+   "chunk_id": "c0424",
+   "trang_in": [
+    "178",
+    "178"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.3 DeviceNet › 4.3.4 Cấu trúc bức điện",
+   "parent_id": "p0146",
+   "duoc_nhac_boi": [
+    "c0424"
+   ]
+  },
+  "4.6": {
+   "chunk_id": "c0427",
+   "trang_in": [
+    "179",
+    "179"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.3 DeviceNet › 4.3.5 Dịch vụ thông báo",
+   "parent_id": "p0147",
+   "duoc_nhac_boi": [
+    "c0426"
+   ]
+  },
+  "4.7": {
+   "chunk_id": "c0429",
+   "trang_in": [
+    "180",
+    "180"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.3 DeviceNet › 4.3.5 Dịch vụ thông báo",
+   "parent_id": "p0147",
+   "duoc_nhac_boi": [
+    "c0428"
+   ]
+  },
+  "4.8": {
+   "chunk_id": "c0454",
+   "trang_in": [
+    "189",
+    "189"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.4 Modbus › 4.4.3 Cấu trúc bức điện › Dữ liệu",
+   "parent_id": "p0157",
+   "duoc_nhac_boi": [
+    "c0452"
+   ]
+  },
+  "4.9": {
+   "chunk_id": "c0505",
+   "trang_in": [
+    "214",
+    "214"
+   ],
+   "section": "Chương 4: Các hệ thống bus tiêu biểu › 4.7 Foundation Fieldbus › 4.7.2 Cấu trúc mạng và kỹ thuật truyền dẫn",
+   "parent_id": "p0178",
+   "duoc_nhac_boi": [
+    "c0504"
+   ]
+  },
+  "5.1": {
+   "chunk_id": "c0585",
+   "trang_in": [
+    "247",
+    "247"
+   ],
+   "section": "Chương 5: Một số vấn đề trong tích hợp hệ thống › 5.3 Một số chuẩn phần mềm tích hợp hệ thống › 5.3.1 Chuẩn IEC 61131-5 › Dịch vụ giao tiếp",
+   "parent_id": "p0203",
+   "duoc_nhac_boi": [
+    "c0584"
+   ]
+  },
+  "5.2": {
+   "chunk_id": "c0586",
+   "trang_in": [
+    "248",
+    "248"
+   ],
+   "section": "Chương 5: Một số vấn đề trong tích hợp hệ thống › 5.3 Một số chuẩn phần mềm tích hợp hệ thống › 5.3.1 Chuẩn IEC 61131-5 › Dịch vụ giao tiếp",
+   "parent_id": "p0203",
+   "duoc_nhac_boi": [
+    "c0584"
+   ]
+  }
+ },
+ "muc": {
+  "1.1": {
+   "chunk_id": "c0005",
+   "trang_in": [
+    "1",
+    "2"
+   ]
+  },
+  "1.2": {
+   "chunk_id": "c0007",
+   "trang_in": [
+    "2",
+    "2"
+   ]
+  },
+  "1.3": {
+   "chunk_id": "c0011",
+   "trang_in": [
+    "4",
+    "4"
+   ]
+  },
+  "1.4": {
+   "chunk_id": "c0019",
+   "trang_in": [
+    "9",
+    "9"
+   ]
+  },
+  "1.5": {
+   "chunk_id": "c0020",
+   "trang_in": [
+    "9",
+    "10"
+   ]
+  },
+  "2.1": {
+   "chunk_id": "c0022",
+   "trang_in": [
+    "11",
+    "11"
+   ]
+  },
+  "2.1.1": {
+   "chunk_id": "c0022",
+   "trang_in": [
+    "11",
+    "11"
+   ]
+  },
+  "2.1.2": {
+   "chunk_id": "c0031",
+   "trang_in": [
+    "15",
+    "15"
+   ]
+  },
+  "2.1.3": {
+   "chunk_id": "c0044",
+   "trang_in": [
+    "19",
+    "20"
+   ]
+  },
+  "2.2": {
+   "chunk_id": "c0045",
+   "trang_in": [
+    "20",
+    "20"
+   ]
+  },
+  "2.2.1": {
+   "chunk_id": "c0046",
+   "trang_in": [
+    "21",
+    "21"
+   ]
+  },
+  "2.2.2": {
+   "chunk_id": "c0051",
+   "trang_in": [
+    "22",
+    "22"
+   ]
+  },
+  "2.2.3": {
+   "chunk_id": "c0052",
+   "trang_in": [
+    "23",
+    "23"
+   ]
+  },
+  "2.2.4": {
+   "chunk_id": "c0055",
+   "trang_in": [
+    "24",
+    "24"
+   ]
+  },
+  "2.3": {
+   "chunk_id": "c0058",
+   "trang_in": [
+    "26",
+    "26"
+   ]
+  },
+  "2.3.1": {
+   "chunk_id": "c0062",
+   "trang_in": [
+    "27",
+    "28"
+   ]
+  },
+  "2.3.2": {
+   "chunk_id": "c0065",
+   "trang_in": [
+    "29",
+    "30"
+   ]
+  },
+  "2.3.3": {
+   "chunk_id": "c0071",
+   "trang_in": [
+    "31",
+    "32"
+   ]
+  },
+  "2.3.4": {
+   "chunk_id": "c0073",
+   "trang_in": [
+    "32",
+    "33"
+   ]
+  },
+  "2.4": {
+   "chunk_id": "c0075",
+   "trang_in": [
+    "33",
+    "34"
+   ]
+  },
+  "2.4.1": {
+   "chunk_id": "c0075",
+   "trang_in": [
+    "33",
+    "34"
+   ]
+  },
+  "2.4.2": {
+   "chunk_id": "c0078",
+   "trang_in": [
+    "35",
+    "36"
+   ]
+  },
+  "2.4.3": {
+   "chunk_id": "c0088",
+   "trang_in": [
+    "38",
+    "38"
+   ]
+  },
+  "2.4.4": {
+   "chunk_id": "c0091",
+   "trang_in": [
+    "39",
+    "40"
+   ]
+  },
+  "2.4.5": {
+   "chunk_id": "c0104",
+   "trang_in": [
+    "48",
+    "48"
+   ]
+  },
+  "2.4.6": {
+   "chunk_id": "c0110",
+   "trang_in": [
+    "50",
+    "51"
+   ]
+  },
+  "2.5": {
+   "chunk_id": "c0114",
+   "trang_in": [
+    "54",
+    "54"
+   ]
+  },
+  "2.5.1": {
+   "chunk_id": "c0114",
+   "trang_in": [
+    "54",
+    "54"
+   ]
+  },
+  "2.5.2": {
+   "chunk_id": "c0119",
+   "trang_in": [
+    "57",
+    "57"
+   ]
+  },
+  "2.5.3": {
+   "chunk_id": "c0125",
+   "trang_in": [
+    "59",
+    "59"
+   ]
+  },
+  "2.5.4": {
+   "chunk_id": "c0128",
+   "trang_in": [
+    "60",
+    "60"
+   ]
+  },
+  "2.5.5": {
+   "chunk_id": "c0133",
+   "trang_in": [
+    "62",
+    "62"
+   ]
+  },
+  "2.5.6": {
+   "chunk_id": "c0137",
+   "trang_in": [
+    "65",
+    "65"
+   ]
+  },
+  "2.6": {
+   "chunk_id": "c0142",
+   "trang_in": [
+    "66",
+    "67"
+   ]
+  },
+  "2.6.1": {
+   "chunk_id": "c0142",
+   "trang_in": [
+    "66",
+    "67"
+   ]
+  },
+  "2.6.2": {
+   "chunk_id": "c0155",
+   "trang_in": [
+    "70",
+    "70"
+   ]
+  },
+  "2.6.3": {
+   "chunk_id": "c0158",
+   "trang_in": [
+    "71",
+    "71"
+   ]
+  },
+  "2.6.4": {
+   "chunk_id": "c0166",
+   "trang_in": [
+    "73",
+    "73"
+   ]
+  },
+  "2.6.5": {
+   "chunk_id": "c0172",
+   "trang_in": [
+    "75",
+    "76"
+   ]
+  },
+  "2.7": {
+   "chunk_id": "c0174",
+   "trang_in": [
+    "76",
+    "76"
+   ]
+  },
+  "2.7.1": {
+   "chunk_id": "c0175",
+   "trang_in": [
+    "76",
+    "77"
+   ]
+  },
+  "2.7.2": {
+   "chunk_id": "c0179",
+   "trang_in": [
+    "78",
+    "78"
+   ]
+  },
+  "2.7.3": {
+   "chunk_id": "c0182",
+   "trang_in": [
+    "79",
+    "79"
+   ]
+  },
+  "2.7.4": {
+   "chunk_id": "c0184",
+   "trang_in": [
+    "79",
+    "80"
+   ]
+  },
+  "2.7.5": {
+   "chunk_id": "c0184",
+   "trang_in": [
+    "79",
+    "80"
+   ]
+  },
+  "2.8": {
+   "chunk_id": "c0187",
+   "trang_in": [
+    "80",
+    "80"
+   ]
+  },
+  "2.8.1": {
+   "chunk_id": "c0189",
+   "trang_in": [
+    "82",
+    "82"
+   ]
+  },
+  "2.8.2": {
+   "chunk_id": "c0199",
+   "trang_in": [
+    "85",
+    "85"
+   ]
+  },
+  "2.8.3": {
+   "chunk_id": "c0212",
+   "trang_in": [
+    "90",
+    "90"
+   ]
+  },
+  "2.8.4": {
+   "chunk_id": "c0215",
+   "trang_in": [
+    "91",
+    "91"
+   ]
+  },
+  "2.8.5": {
+   "chunk_id": "c0236",
+   "trang_in": [
+    "98",
+    "98"
+   ]
+  },
+  "2.9": {
+   "chunk_id": "c0242",
+   "trang_in": [
+    "100",
+    "100"
+   ]
+  },
+  "3.1": {
+   "chunk_id": "c0245",
+   "trang_in": [
+    "102",
+    "103"
+   ]
+  },
+  "3.1.1": {
+   "chunk_id": "c0249",
+   "trang_in": [
+    "104",
+    "104"
+   ]
+  },
+  "3.1.2": {
+   "chunk_id": "c0258",
+   "trang_in": [
+    "106",
+    "106"
+   ]
+  },
+  "3.1.3": {
+   "chunk_id": "c0262",
+   "trang_in": [
+    "107",
+    "108"
+   ]
+  },
+  "3.1.4": {
+   "chunk_id": "c0269",
+   "trang_in": [
+    "111",
+    "111"
+   ]
+  },
+  "3.2": {
+   "chunk_id": "c0271",
+   "trang_in": [
+    "112",
+    "112"
+   ]
+  },
+  "3.2.1": {
+   "chunk_id": "c0272",
+   "trang_in": [
+    "112",
+    "112"
+   ]
+  },
+  "3.2.2": {
+   "chunk_id": "c0277",
+   "trang_in": [
+    "115",
+    "115"
+   ]
+  },
+  "3.2.3": {
+   "chunk_id": "c0285",
+   "trang_in": [
+    "118",
+    "118"
+   ]
+  },
+  "3.2.4": {
+   "chunk_id": "c0293",
+   "trang_in": [
+    "120",
+    "120"
+   ]
+  },
+  "3.2.5": {
+   "chunk_id": "c0295",
+   "trang_in": [
+    "121",
+    "121"
+   ]
+  },
+  "3.3": {
+   "chunk_id": "c0300",
+   "trang_in": [
+    "123",
+    "123"
+   ]
+  },
+  "3.3.1": {
+   "chunk_id": "c0302",
+   "trang_in": [
+    "123",
+    "124"
+   ]
+  },
+  "3.3.2": {
+   "chunk_id": "c0305",
+   "trang_in": [
+    "124",
+    "125"
+   ]
+  },
+  "3.4": {
+   "chunk_id": "c0309",
+   "trang_in": [
+    "126",
+    "126"
+   ]
+  },
+  "3.4.1": {
+   "chunk_id": "c0310",
+   "trang_in": [
+    "126",
+    "127"
+   ]
+  },
+  "3.4.2": {
+   "chunk_id": "c0313",
+   "trang_in": [
+    "128",
+    "128"
+   ]
+  },
+  "3.4.3": {
+   "chunk_id": "c0315",
+   "trang_in": [
+    "129",
+    "129"
+   ]
+  },
+  "3.4.4": {
+   "chunk_id": "c0318",
+   "trang_in": [
+    "130",
+    "130"
+   ]
+  },
+  "3.5": {
+   "chunk_id": "c0321",
+   "trang_in": [
+    "131",
+    "131"
+   ]
+  },
+  "3.6": {
+   "chunk_id": "c0327",
+   "trang_in": [
+    "133",
+    "133"
+   ]
+  },
+  "4.1": {
+   "chunk_id": "c0329",
+   "trang_in": [
+    "134",
+    "134"
+   ]
+  },
+  "4.1.1": {
+   "chunk_id": "c0331",
+   "trang_in": [
+    "135",
+    "135"
+   ]
+  },
+  "4.1.2": {
+   "chunk_id": "c0334",
+   "trang_in": [
+    "136",
+    "137"
+   ]
+  },
+  "4.1.3": {
+   "chunk_id": "c0340",
+   "trang_in": [
+    "139",
+    "139"
+   ]
+  },
+  "4.1.4": {
+   "chunk_id": "c0343",
+   "trang_in": [
+    "140",
+    "140"
+   ]
+  },
+  "4.1.5": {
+   "chunk_id": "c0347",
+   "trang_in": [
+    "142",
+    "142"
+   ]
+  },
+  "4.1.6": {
+   "chunk_id": "c0357",
+   "trang_in": [
+    "144",
+    "144"
+   ]
+  },
+  "4.1.7": {
+   "chunk_id": "c0372",
+   "trang_in": [
+    "150",
+    "151"
+   ]
+  },
+  "4.1.8": {
+   "chunk_id": "c0385",
+   "trang_in": [
+    "157",
+    "158"
+   ]
+  },
+  "4.1.9": {
+   "chunk_id": "c0391",
+   "trang_in": [
+    "160",
+    "160"
+   ]
+  },
+  "4.2": {
+   "chunk_id": "c0393",
+   "trang_in": [
+    "161",
+    "161"
+   ]
+  },
+  "4.2.1": {
+   "chunk_id": "c0394",
+   "trang_in": [
+    "161",
+    "162"
+   ]
+  },
+  "4.2.2": {
+   "chunk_id": "c0397",
+   "trang_in": [
+    "162",
+    "163"
+   ]
+  },
+  "4.2.3": {
+   "chunk_id": "c0398",
+   "trang_in": [
+    "163",
+    "164"
+   ]
+  },
+  "4.2.4": {
+   "chunk_id": "c0399",
+   "trang_in": [
+    "164",
+    "165"
+   ]
+  },
+  "4.2.5": {
+   "chunk_id": "c0408",
+   "trang_in": [
+    "168",
+    "169"
+   ]
+  },
+  "4.2.6": {
+   "chunk_id": "c0409",
+   "trang_in": [
+    "169",
+    "169"
+   ]
+  },
+  "4.2.7": {
+   "chunk_id": "c0410",
+   "trang_in": [
+    "170",
+    "170"
+   ]
+  },
+  "4.2.8": {
+   "chunk_id": "c0411",
+   "trang_in": [
+    "170",
+    "170"
+   ]
+  },
+  "4.2.9": {
+   "chunk_id": "c0416",
+   "trang_in": [
+    "173",
+    "173"
+   ]
+  },
+  "4.3": {
+   "chunk_id": "c0418",
+   "trang_in": [
+    "174",
+    "174"
+   ]
+  },
+  "4.3.1": {
+   "chunk_id": "c0419",
+   "trang_in": [
+    "174",
+    "175"
+   ]
+  },
+  "4.3.2": {
+   "chunk_id": "c0420",
+   "trang_in": [
+    "175",
+    "176"
+   ]
+  },
+  "4.3.3": {
+   "chunk_id": "c0422",
+   "trang_in": [
+    "176",
+    "177"
+   ]
+  },
+  "4.3.4": {
+   "chunk_id": "c0424",
+   "trang_in": [
+    "177",
+    "177"
+   ]
+  },
+  "4.3.5": {
+   "chunk_id": "c0426",
+   "trang_in": [
+    "178",
+    "179"
+   ]
+  },
+  "4.3.6": {
+   "chunk_id": "c0430",
+   "trang_in": [
+    "181",
+    "181"
+   ]
+  },
+  "4.4": {
+   "chunk_id": "c0431",
+   "trang_in": [
+    "182",
+    "182"
+   ]
+  },
+  "4.4.1": {
+   "chunk_id": "c0431",
+   "trang_in": [
+    "182",
+    "182"
+   ]
+  },
+  "4.4.2": {
+   "chunk_id": "c0437",
+   "trang_in": [
+    "184",
+    "185"
+   ]
+  },
+  "4.4.3": {
+   "chunk_id": "c0444",
+   "trang_in": [
+    "186",
+    "186"
+   ]
+  },
+  "4.4.4": {
+   "chunk_id": "c0455",
+   "trang_in": [
+    "189",
+    "190"
+   ]
+  },
+  "4.4.5": {
+   "chunk_id": "c0457",
+   "trang_in": [
+    "190",
+    "191"
+   ]
+  },
+  "4.4.6": {
+   "chunk_id": "c0461",
+   "trang_in": [
+    "192",
+    "192"
+   ]
+  },
+  "4.5": {
+   "chunk_id": "c0462",
+   "trang_in": [
+    "193",
+    "193"
+   ]
+  },
+  "4.5.1": {
+   "chunk_id": "c0463",
+   "trang_in": [
+    "193",
+    "194"
+   ]
+  },
+  "4.5.2": {
+   "chunk_id": "c0465",
+   "trang_in": [
+    "194",
+    "195"
+   ]
+  },
+  "4.5.3": {
+   "chunk_id": "c0469",
+   "trang_in": [
+    "196",
+    "197"
+   ]
+  },
+  "4.5.4": {
+   "chunk_id": "c0474",
+   "trang_in": [
+    "199",
+    "199"
+   ]
+  },
+  "4.5.5": {
+   "chunk_id": "c0479",
+   "trang_in": [
+    "200",
+    "200"
+   ]
+  },
+  "4.5.6": {
+   "chunk_id": "c0482",
+   "trang_in": [
+    "201",
+    "202"
+   ]
+  },
+  "4.6": {
+   "chunk_id": "c0483",
+   "trang_in": [
+    "203",
+    "203"
+   ]
+  },
+  "4.6.1": {
+   "chunk_id": "c0485",
+   "trang_in": [
+    "204",
+    "204"
+   ]
+  },
+  "4.6.2": {
+   "chunk_id": "c0486",
+   "trang_in": [
+    "205",
+    "205"
+   ]
+  },
+  "4.6.3": {
+   "chunk_id": "c0491",
+   "trang_in": [
+    "207",
+    "207"
+   ]
+  },
+  "4.6.4": {
+   "chunk_id": "c0492",
+   "trang_in": [
+    "207",
+    "207"
+   ]
+  },
+  "4.6.5": {
+   "chunk_id": "c0496",
+   "trang_in": [
+    "208",
+    "209"
+   ]
+  },
+  "4.6.6": {
+   "chunk_id": "c0499",
+   "trang_in": [
+    "210",
+    "211"
+   ]
+  },
+  "4.6.7": {
+   "chunk_id": "c0500",
+   "trang_in": [
+    "211",
+    "211"
+   ]
+  },
+  "4.7": {
+   "chunk_id": "c0501",
+   "trang_in": [
+    "212",
+    "212"
+   ]
+  },
+  "4.7.1": {
+   "chunk_id": "c0502",
+   "trang_in": [
+    "212",
+    "213"
+   ]
+  },
+  "4.7.2": {
+   "chunk_id": "c0504",
+   "trang_in": [
+    "213",
+    "213"
+   ]
+  },
+  "4.7.3": {
+   "chunk_id": "c0510",
+   "trang_in": [
+    "216",
+    "216"
+   ]
+  },
+  "4.7.4": {
+   "chunk_id": "c0513",
+   "trang_in": [
+    "217",
+    "218"
+   ]
+  },
+  "4.7.5": {
+   "chunk_id": "c0516",
+   "trang_in": [
+    "219",
+    "219"
+   ]
+  },
+  "4.7.6": {
+   "chunk_id": "c0520",
+   "trang_in": [
+    "220",
+    "221"
+   ]
+  },
+  "4.7.7": {
+   "chunk_id": "c0526",
+   "trang_in": [
+    "223",
+    "223"
+   ]
+  },
+  "4.8": {
+   "chunk_id": "c0528",
+   "trang_in": [
+    "224",
+    "224"
+   ]
+  },
+  "4.8.1": {
+   "chunk_id": "c0529",
+   "trang_in": [
+    "224",
+    "224"
+   ]
+  },
+  "4.8.2": {
+   "chunk_id": "c0532",
+   "trang_in": [
+    "225",
+    "225"
+   ]
+  },
+  "4.8.3": {
+   "chunk_id": "c0538",
+   "trang_in": [
+    "227",
+    "228"
+   ]
+  },
+  "4.8.4": {
+   "chunk_id": "c0538",
+   "trang_in": [
+    "227",
+    "228"
+   ]
+  },
+  "4.8.5": {
+   "chunk_id": "c0542",
+   "trang_in": [
+    "229",
+    "230"
+   ]
+  },
+  "4.8.6": {
+   "chunk_id": "c0543",
+   "trang_in": [
+    "230",
+    "230"
+   ]
+  },
+  "4.8.7": {
+   "chunk_id": "c0547",
+   "trang_in": [
+    "231",
+    "232"
+   ]
+  },
+  "4.8.8": {
+   "chunk_id": "c0550",
+   "trang_in": [
+    "232",
+    "233"
+   ]
+  },
+  "4.8.9": {
+   "chunk_id": "c0553",
+   "trang_in": [
+    "234",
+    "234"
+   ]
+  },
+  "4.8.10": {
+   "chunk_id": "c0559",
+   "trang_in": [
+    "236",
+    "236"
+   ]
+  },
+  "4.8.11": {
+   "chunk_id": "c0560",
+   "trang_in": [
+    "236",
+    "236"
+   ]
+  },
+  "5.1": {
+   "chunk_id": "c0565",
+   "trang_in": [
+    "238",
+    "238"
+   ]
+  },
+  "5.1.1": {
+   "chunk_id": "c0565",
+   "trang_in": [
+    "238",
+    "238"
+   ]
+  },
+  "5.1.2": {
+   "chunk_id": "c0568",
+   "trang_in": [
+    "239",
+    "240"
+   ]
+  },
+  "5.2": {
+   "chunk_id": "c0570",
+   "trang_in": [
+    "241",
+    "241"
+   ]
+  },
+  "5.2.1": {
+   "chunk_id": "c0571",
+   "trang_in": [
+    "241",
+    "242"
+   ]
+  },
+  "5.2.2": {
+   "chunk_id": "c0572",
+   "trang_in": [
+    "242",
+    "242"
+   ]
+  },
+  "5.2.3": {
+   "chunk_id": "c0579",
+   "trang_in": [
+    "244",
+    "245"
+   ]
+  },
+  "5.2.4": {
+   "chunk_id": "c0580",
+   "trang_in": [
+    "245",
+    "246"
+   ]
+  },
+  "5.3": {
+   "chunk_id": "c0581",
+   "trang_in": [
+    "246",
+    "246"
+   ]
+  },
+  "5.3.1": {
+   "chunk_id": "c0581",
+   "trang_in": [
+    "246",
+    "246"
+   ]
+  },
+  "5.3.2": {
+   "chunk_id": "c0590",
+   "trang_in": [
+    "249",
+    "250"
+   ]
+  },
+  "5.4": {
+   "chunk_id": "c0600",
+   "trang_in": [
+    "253",
+    "254"
+   ]
+  }
+ },
+ "cong_thuc": {
+  "c0040": {
+   "chunk_id": "c0040",
+   "trang_in": [
+    "18",
+    "18"
+   ],
+   "so_cong_thuc": 2,
+   "mo_ta": "Công thức tính thời gian bit T_B: bằng nghịch đảo của tốc độ truyền v (hay tần số f)."
+  },
+  "c0041": {
+   "chunk_id": "c0041",
+   "trang_in": [
+    "19",
+    "19"
+   ],
+   "so_cong_thuc": 3,
+   "mo_ta": "Công thức tính thời gian lan truyền tín hiệu T_S từ chiều dài đường truyền l, hệ số vận tốc k và tốc độ ánh sáng c. Công thức tính hệ số vận tốc k theo hằng số điện môi, và giá trị thời gian lan truyền T_S (giây) bằng chiều dài (mét) chia 200.000.000."
+  },
+  "c0136": {
+   "chunk_id": "c0136",
+   "trang_in": [
+    "64",
+    "64"
+   ],
+   "so_cong_thuc": 3,
+   "mo_ta": "Điều kiện ràng buộc của CSMA/CD: thời gian gửi bức điện phải lớn hơn hai lần thời gian lan truyền, dẫn tới quan hệ giữa chiều dài cáp l, tốc độ truyền v và chiều dài bức điện n (l·v < 100.000.000·n)."
+  },
+  "c0140": {
+   "chunk_id": "c0140",
+   "trang_in": [
+    "65",
+    "66"
+   ],
+   "so_cong_thuc": 3,
+   "mo_ta": "Điều kiện ràng buộc của CSMA/CA: thời gian bit phải lớn hơn hai lần thời gian lan truyền, dẫn tới l·v < 100.000.000."
+  },
+  "c0146": {
+   "chunk_id": "c0146",
+   "trang_in": [
+    "68",
+    "68"
+   ],
+   "so_cong_thuc": 1,
+   "mo_ta": "Công thức tính thời gian trung bình giữa hai lần lỗi T_MTBF từ chiều dài bức điện n, tốc độ truyền v và tỉ lệ lỗi còn lại R."
+  },
+  "c0149": {
+   "chunk_id": "c0149",
+   "trang_in": [
+    "69",
+    "69"
+   ],
+   "so_cong_thuc": 1,
+   "mo_ta": "Công thức tính hiệu suất truyền dữ liệu E từ số bit dữ liệu m, chiều dài bức điện n và xác suất lỗi bit p."
+  },
+  "c0197": {
+   "chunk_id": "c0197",
+   "trang_in": [
+    "84",
+    "85"
+   ],
+   "so_cong_thuc": 1,
+   "mo_ta": "Công thức tính điện áp chế độ chung V_CM của truyền dẫn chênh lệch, gồm điện áp lệch V_OS, nhiễu V_NOISE và chênh lệch điện thế đất V_GPD."
+  },
+  "c0245": {
+   "chunk_id": "c0245",
+   "trang_in": [
+    "102",
+    "103"
+   ],
+   "so_cong_thuc": 2,
+   "mo_ta": "Hai công thức tốc độ bit tối đa của kênh truyền theo độ rộng băng thông H: kênh không nhiễu (2H·log2 X) và kênh có nhiễu (H·log2(1+S/N))."
+  },
+  "c0262": {
+   "chunk_id": "c0262",
+   "trang_in": [
+    "107",
+    "108"
+   ],
+   "so_cong_thuc": 1,
+   "mo_ta": "Điều kiện về góc α để ánh sáng phản xạ tại mặt tiếp xúc giữa hai vật liệu có hệ số khúc xạ n1 và n2 (cáp quang)."
+  },
+  "c0264": {
+   "chunk_id": "c0264",
+   "trang_in": [
+    "108",
+    "108"
+   ],
+   "so_cong_thuc": 1,
+   "mo_ta": "Công thức góc lệch φ của tia sáng so với chiều dọc cáp quang theo hệ số khúc xạ n1 và n2: sin φ = căn(n1² − n2²)."
+  },
+  "c0402": {
+   "chunk_id": "c0402",
+   "trang_in": [
+    "165",
+    "166"
+   ],
+   "so_cong_thuc": 1,
+   "mo_ta": "Đa thức phát G bậc 15 dùng để tính mã CRC của khung dữ liệu CAN."
+  },
+  "c0499": {
+   "chunk_id": "c0499",
+   "trang_in": [
+    "210",
+    "211"
+   ],
+   "so_cong_thuc": 3,
+   "mo_ta": "Tính thời gian chu kỳ bus AS-i: số bức điện × 25 bit × 6 µs/bit, ba trường hợp 33, 34 và 43 bức điện, cho 4,95 ms, 5,1 ms và 6,45 ms."
+  },
+  "c0540": {
+   "chunk_id": "c0540",
+   "trang_in": [
+    "228",
+    "229"
+   ],
+   "so_cong_thuc": 1,
+   "mo_ta": "Ràng buộc CSMA/CD áp dụng cho Ethernet giữa tốc độ truyền v, chiều dài bức điện n và khoảng cách truyền l: l·v < 100.000.000·n."
+  },
+  "c0541": {
+   "chunk_id": "c0541",
+   "trang_in": [
+    "229",
+    "229"
+   ],
+   "so_cong_thuc": 1,
+   "mo_ta": "Đa thức phát G(x) bậc 32 dùng để tính mã CRC 32 bit của khung MAC Ethernet."
+  },
+  "c0543": {
+   "chunk_id": "c0543",
+   "trang_in": [
+    "230",
+    "230"
+   ],
+   "so_cong_thuc": 1,
+   "mo_ta": "Công thức hiệu suất đường truyền tối ưu của mạng Ethernet theo các tham số trong đoạn văn: 1/(1 + 2evl/cn)."
+  }
+ },
+ "bai_giai_mau": {
+  "c0146": {
+   "chunk_id": "c0146",
+   "trang_in": [
+    "68",
+    "68"
+   ],
+   "mo_ta": "Ví dụ: bức điện n = 100 bit truyền liên tục với v = 1200 bit/s, T_MTBF = n/(v·R): R = 10^-6 → khoảng 1 ngày; R = 10^-10 → khoảng 26 năm; R = 10^-14 → khoảng 260 000 năm."
+  },
+  "c0151": {
+   "chunk_id": "c0151",
+   "trang_in": [
+    "69",
+    "69"
+   ],
+   "mo_ta": "Bài giải mẫu 1 (ví dụ số): tính hiệu suất truyền dữ liệu E bằng E = m(1−p)^n/n với bộ số liệu m, n, p cho trong bảng (khung 11 bit, 8 bit dữ liệu, p = 10^-3); kết quả E = 0,72."
+  },
+  "c0152": {
+   "chunk_id": "c0152",
+   "trang_in": [
+    "69",
+    "69"
+   ],
+   "mo_ta": "Bài giải mẫu 2 (ví dụ số): tính hiệu suất truyền dữ liệu E bằng E = m(1−p)^n/n với bộ số liệu m, n, p cho trong bảng; kết quả E = 0,325."
+  },
+  "c0153": {
+   "chunk_id": "c0153",
+   "trang_in": [
+    "69",
+    "69"
+   ],
+   "mo_ta": "Bài giải mẫu 3 (ví dụ số): tính hiệu suất truyền dữ liệu E bằng E = m(1−p)^n/n với bộ số liệu m, n, p cho trong bảng; kết quả E = 0,413."
+  },
+  "c0155": {
+   "chunk_id": "c0155",
+   "trang_in": [
+    "70",
+    "70"
+   ],
+   "mo_ta": "Ví dụ minh hoạ phương pháp bit chẵn lẻ (parity chẵn): cách thêm bit p vào thông tin nguồn."
+  },
+  "c0169": {
+   "chunk_id": "c0169",
+   "trang_in": [
+    "74",
+    "75"
+   ],
+   "mo_ta": "Ví dụ tính CRC: đa thức G = x^3+x+1 (dãy bit 1011), thông tin nguồn I = 110101, thêm 3 bit 0 được P = 110101000, chia nhị phân P : G được phần dư R = 111, dãy bit gửi đi D = 110101111; kiểm tra D' : G dư 0 là không lỗi."
+  },
+  "c0172": {
+   "chunk_id": "c0172",
+   "trang_in": [
+    "75",
+    "76"
+   ],
+   "mo_ta": "Ví dụ nhồi bit với n = 5 (như ở CAN-Bus)."
+  },
+  "c0499": {
+   "chunk_id": "c0499",
+   "trang_in": [
+    "210",
+    "211"
+   ],
+   "mo_ta": "Bài tính mẫu về thời gian chu kỳ bus AS-i với 33, 34 và 43 bức điện."
+  },
+  "c0540": {
+   "chunk_id": "c0540",
+   "trang_in": [
+    "228",
+    "229"
+   ],
+   "mo_ta": "Ví dụ: Ethernet 10 Mbit/s, khoảng cách truyền 2.500 m; từ điều kiện CSMA/CD l·v < 10^8·n suy ra bức điện phải dài hơn 250 bit (32 byte); tính cả thời gian trễ qua bốn bộ lặp, chuẩn 802.3 qui định chiều dài khung tối thiểu 64 byte (51,2 µs), ô dữ liệu tối thiểu 46 byte, thiếu thì lấp bằng PAD."
+  },
+  "c0544": {
+   "chunk_id": "c0544",
+   "trang_in": [
+    "230",
+    "231"
+   ],
+   "mo_ta": "Ví dụ: theo thuật toán BEB với 2 trạm chủ, xác suất hai trạm xung đột tới lần thứ 2 là 0,5; lần thứ 3 là 0,5/4 = 0,125; lần thứ 4 là 0,125/8 = 0,015625; tổng quát p(i) = p(i−1)/2^(i−1) với i > 2."
+  }
+ }
+}

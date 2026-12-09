@@ -1,0 +1,447 @@
+"""Các nhánh suy luận. Bước 8: tra cứu (lookup). Bước 9: tính toán (calc)."""
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections import Counter
+from difflib import SequenceMatcher
+
+from agent import data, prompts, reasoner, tools, units
+
+EVIDENCE_MIN_MATCH = 0.8   # tỉ lệ ký tự của bằng chứng phải khớp liền một mạch với trích đoạn
+
+
+def lookup_schema(letters: list[str], chunk_ids: list[str], multi: bool) -> dict:
+    """Bằng chứng đứng trước đáp án để model phải tìm câu trong sách rồi mới chọn."""
+    item = {"type": "string", "enum": letters}
+    ans = {"type": "array", "items": item, "minItems": 1, "maxItems": len(letters)} if multi else item
+    return {
+        "type": "object",
+        "properties": {
+            "ma_trich_doan": {"type": "string", "enum": chunk_ids + ["khong_co"]},
+            "bang_chung": {"type": "string", "maxLength": 400},
+            "giai_thich": {"type": "string", "maxLength": 500},
+            "dap_an": ans,
+        },
+        "required": ["ma_trich_doan", "bang_chung", "giai_thich", "dap_an"],
+        "additionalProperties": False,
+    }
+
+
+def _norm(s: str) -> str:
+    s = unicodedata.normalize("NFC", s).lower()
+    s = re.sub(r"<[^>]+>", "", s)                    # bỏ thẻ <u>, <sub>…
+    s = re.sub(r"[*_`#]", "", s)                     # bỏ dấu nhấn markdown (*polling*, **...**)
+    s = re.sub(r"\s*\(\s*\)", "", s)                 # ngoặc rỗng còn lại sau khi bỏ thuật ngữ
+    s = re.sub(r"[\"'“”‘’«»…]", "", s)
+    return re.sub(r"\s+", " ", s).strip(" .,;:")
+
+
+def evidence_score(evidence: str, chunk_id: str | None, context_ids: list[str]) -> float:
+    """Tỉ lệ ký tự của bằng chứng nằm trong các đoạn (≥ 8 ký tự) khớp với một trích đoạn.
+
+    Chấp nhận trích gần đúng (bỏ thuật ngữ trong ngoặc, ghép hai câu liền nhau) nhưng câu bịa vẫn điểm thấp.
+    Ưu tiên trích đoạn model nêu; lấy điểm cao nhất trên các trích đoạn của ngữ cảnh.
+    """
+    ev = _norm(evidence)
+    if len(ev) < 8:
+        return 0.0
+    cs = data.load_chunks()
+    order = ([chunk_id] if chunk_id in context_ids else []) + [c for c in context_ids if c != chunk_id]
+    best = 0.0
+    for cid in order:
+        text = _norm(data.prompt_field(cs[cid]))
+        if ev in text:
+            return 1.0
+        blocks = SequenceMatcher(None, ev, text, autojunk=False).get_matching_blocks()
+        best = max(best, sum(b.size for b in blocks if b.size >= 8) / len(ev))
+    return best
+
+
+_QUOTE = re.compile(r"[\'\"“‘]([^\'\"”’]{12,})[\'\"”’]")
+_SENT_SPLIT = re.compile(r"(?<=[.;!?:])\s+|\n+")
+_SYSTEM_RULE = re.compile(r"quy\s+tắc\s+(?:ưu\s+tiên|của\s+hệ\s+thống)|theo\s+quy\s+tắc|\[ghi\s+chú\]\s+của\s+hệ\s+thống", re.I)
+
+
+def _words(s: str) -> set[str]:
+    return set(re.findall(r"\w+", _norm(s)))
+
+
+def best_sentence(query: str, chunk_id: str | None, context_ids: list[str]) -> tuple[str, str | None]:
+    """Câu thật trong ngữ cảnh giống `query` nhất (độ trùng từ), ưu tiên trích đoạn model nêu. Trả về (câu, mã chunk)."""
+    cs = data.load_chunks()
+    q = _words(query)
+    if not q:
+        return "", None
+    order = ([chunk_id] if chunk_id in context_ids else []) + [c for c in context_ids if c != chunk_id]
+    best = (0.0, "", None)
+    for i, cid in enumerate(order):
+        for sent in _SENT_SPLIT.split(data.prompt_field(cs[cid])):
+            w = _words(sent)
+            if len(w) < 4:
+                continue
+            sc = len(q & w) / len(q | w) + (0.05 if i == 0 and chunk_id in context_ids else 0.0)
+            if sc > best[0]:
+                best = (sc, sent.strip(), cid)
+    return best[1], best[2]
+
+
+def _quote_in_ctx(quote: str, context_ids: list[str]) -> bool:
+    """Câu trích có NGUYÊN VĂN (sau chuẩn hoá) trong ngữ cảnh không. So khớp gần đúng không đủ: đảo một từ
+    ("sườn lên" ↔ "sườn xuống") đổi hẳn nghĩa mà điểm giống nhau vẫn cao."""
+    q = _norm(quote)
+    cs = data.load_chunks()
+    return bool(q) and any(q in _norm(data.prompt_field(cs[c])) for c in context_ids)
+
+
+def ground_sample(s: dict, options: dict[str, str], context_ids: list[str]) -> None:
+    """Kiểm chứng phần trình bày của một mẫu tra cứu (không đổi đáp án):
+    - bằng chứng không khớp nguyên văn (model chép sai/bịa) → thay bằng câu thật gần nhất trong ngữ cảnh;
+    - câu giải thích có trích dẫn trong ngoặc mà ngữ cảnh không có, hoặc viện dẫn quy tắc của hệ thống → bỏ."""
+    chosen = " ".join(options.get(k, "") for k in s["answer"])
+    if s.get("evidence") and s.get("evidence_score", 0.0) < EVIDENCE_MIN_MATCH:
+        sent, cid = best_sentence(s["evidence"] + " " + chosen, s.get("chunk"), context_ids)
+        if sent:
+            s["evidence_orig"], s["evidence"], s["chunk"] = s["evidence"], sent, cid
+            # lời giải thích thường diễn giải lại đúng câu bịa đó → thay bằng câu thật
+            s["explain_orig"] = s.get("explain", "")
+            s["explain"] = f"Theo trích đoạn {cid}: {sent}"
+            return
+    sents = [x for x in re.split(r"(?<=[.!?])\s+", s.get("explain") or "") if x]
+    keep = [x for x in sents
+            if not _SYSTEM_RULE.search(x) and all(_quote_in_ctx(m, context_ids) for m in _QUOTE.findall(x))]
+    # bằng chứng là câu thật nhưng không chứa câu trích (đã kiểm chứng) mà lời giải thích dựa vào → lấy câu chứa trích dẫn
+    quotes = [m for x in keep for m in _QUOTE.findall(x)]
+    if quotes and not any(_norm(m) in _norm(s.get("evidence") or "") for m in quotes):
+        sent, cid = best_sentence(quotes[0], None, context_ids)
+        if sent and _norm(quotes[0]) in _norm(sent):
+            s.setdefault("evidence_orig", s.get("evidence")); s["evidence"], s["chunk"] = sent, cid
+    if len(keep) < len(sents):
+        s["explain_orig"] = s["explain"]
+        s["explain"] = " ".join(keep) or (f"Theo trích đoạn {s.get('chunk')}: {s['evidence']}" if s.get("evidence") else "")
+
+
+def vote(answers: list[list[str]], letters: list[str], multi: bool) -> tuple[list[str], float]:
+    """Bỏ phiếu. Một đáp án: đa số theo cả bộ đáp án. Nhiều đáp án: từng phương án được chọn nếu ≥ nửa số phiếu.
+    Trả về (đáp án, độ đồng thuận 0–1)."""
+    valid = [a for a in answers if a]
+    if not valid:
+        return [], 0.0
+    if not multi:
+        top, cnt = Counter(tuple(a) for a in valid).most_common(1)[0]
+        return list(top), cnt / len(valid)
+    per = Counter(x for a in valid for x in a)
+    chosen = [x for x in letters if per[x] * 2 >= len(valid)] or [per.most_common(1)[0][0]]
+    agree = sum(tuple(a) == tuple(chosen) for a in valid) / len(valid)
+    return chosen, agree
+
+
+def lookup(stem: str, options: dict[str, str], retrieval: dict, *, multi: bool = False, thinking: bool = False,
+           n: int = 1, max_tokens: int | None = None, seed: int | None = None, timeout: float | None = None) -> dict:
+    """Nhánh tra cứu: gọi model (n mẫu), kiểm tra bằng chứng, bỏ phiếu.
+
+    Trả về {answer, confidence, agreement, grounded, samples, latency, tokens}.
+    confidence = đồng thuận × (1 nếu bằng chứng của các mẫu thắng khớp nguyên văn, ngược lại 0,6).
+    """
+    letters = list(options)
+    ctx_ids = retrieval["context_ids"]
+    schema = lookup_schema(letters, ctx_ids, multi)
+    msgs = [{"role": "system", "content": prompts.SYSTEM_LOOKUP},
+            {"role": "user", "content": prompts.lookup_user(retrieval["context"], stem, options, multi)}]
+    if max_tokens is None:
+        max_tokens = 2000 if thinking else 600
+    r = reasoner.chat(msgs, schema=schema, thinking=thinking, max_tokens=max_tokens, n=n, seed=seed, timeout=timeout)
+
+    samples = []
+    for ch in r["choices"]:
+        p = ch["parsed"] or {}
+        ans = reasoner.normalize_answer(p.get("dap_an"), letters)
+        if not multi:
+            ans = ans[:1]
+        ev = p.get("bang_chung", "")
+        cid = p.get("ma_trich_doan")
+        samples.append({"answer": ans, "chunk": cid, "evidence": ev,
+                        "evidence_score": evidence_score(ev, cid, ctx_ids) if ev else 0.0,
+                        "explain": trim_explain(p.get("giai_thich", ""), ans), "rescued": ch.get("rescued", False),
+                        "reasoning_chars": len(ch["reasoning"])})
+
+    for s_ in samples:   # chỉ sửa phần trình bày; evidence_score (dùng cho độ tin cậy) giữ theo bằng chứng gốc
+        ground_sample(s_, options, ctx_ids)
+    answer, agree = vote([s["answer"] for s in samples], letters, multi)
+    winners = [s for s in samples if s["answer"] == answer]
+    grounded = bool(winners) and max(s["evidence_score"] for s in winners) >= EVIDENCE_MIN_MATCH
+    return {"answer": answer, "agreement": agree, "grounded": grounded,
+            "confidence": round(agree * (1.0 if grounded else 0.6), 3), "samples": samples,
+            "latency": r["latency"], "tokens": r["usage"].get("completion_tokens", 0)}
+
+
+# ================================================================ bước 9: nhánh tính toán
+
+CALC_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "cong_thuc": {"type": "string", "maxLength": 300},
+        "ma_python": {"type": "string", "maxLength": 1200},
+        "don_vi": {"type": "string", "maxLength": 20},
+    },
+    "required": ["cong_thuc", "ma_python", "don_vi"],
+    "additionalProperties": False,
+}
+CALC_RETRIES = 2
+
+
+def _run_code(p: dict) -> dict:
+    code = (p or {}).get("ma_python", "")
+    if not code.strip():
+        return {"ok": False, "value": None, "error": "không có mã"}
+    return tools.python_calc(code)
+
+
+def _calc_sample(msgs: list[dict], first: dict, options: dict[str, str], thinking: bool, seed, timeout) -> dict:
+    """Một mẫu: chạy mã; lỗi thì đưa lỗi lại cho model sửa (tối đa CALC_RETRIES lần)."""
+    p, content = first["parsed"], first["content"]
+    attempts = 0
+    res = _run_code(p)
+    while not res["ok"] and attempts < CALC_RETRIES and p is not None:
+        attempts += 1
+        msgs2 = msgs + [{"role": "assistant", "content": content}, {"role": "user", "content": prompts.calc_fix(res["error"])}]
+        r = reasoner.chat(msgs2, schema=CALC_SCHEMA, thinking=False, max_tokens=700, seed=seed, timeout=timeout)
+        ch = r["choices"][0]
+        p, content = ch["parsed"], ch["content"]
+        res = _run_code(p)
+    unit = (p or {}).get("don_vi", "")
+    matches = units.match_options(res["value"], unit, options) if res["ok"] else []
+    approx = units.nearest_option(res["value"], unit, options) if res["ok"] and not matches else None
+    rechecked = False
+    if res["ok"] and options and not matches and not approx and p is not None:
+        # kết quả lệch mọi phương án (thường do đổi đơn vị/nhân hệ số thừa): cho model tự rà lại một lần
+        msgs2 = msgs + [{"role": "assistant", "content": content},
+                        {"role": "user", "content": prompts.calc_recheck(res["value"], unit)}]
+        r = reasoner.chat(msgs2, schema=CALC_SCHEMA, thinking=False, max_tokens=700, seed=seed, timeout=timeout)
+        p2 = r["choices"][0]["parsed"]
+        res2 = _run_code(p2)
+        if res2["ok"]:
+            unit2 = (p2 or {}).get("don_vi", "")
+            m2 = units.match_options(res2["value"], unit2, options)
+            a2 = units.nearest_option(res2["value"], unit2, options) if not m2 else None
+            if m2 or a2:   # chỉ nhận bản sửa khi nó khớp được phương án
+                p, res, unit, matches, approx, rechecked = p2, res2, unit2, m2, a2, True
+    return {"rechecked": rechecked,"formula": (p or {}).get("cong_thuc", ""), "code": (p or {}).get("ma_python", ""), "unit": unit,
+            "ok": res["ok"], "value": res["value"], "error": res["error"], "retries": attempts,
+            "matches": matches, "answer": [matches[0][0]] if matches else [],
+            "approx": [approx[0]] if approx else []}
+
+
+# ---------------------------------------------------------------- câu đúng/sai có tính toán
+_TRUE_WORDS = {"đúng", "true", "đ"}
+_FALSE_WORDS = {"sai", "false", "s"}
+# đại lượng được khẳng định thường đứng sau động từ cuối cùng: "... thì tốc độ bit LÀ 2 Mbit/s"
+_CLAIM_VERB = re.compile(r"(?<![\wÀ-ỹ])(?:là|bằng|được|cần|có|đạt|mất|ra)(?![\wÀ-ỹ])", re.I)
+
+
+_OTHER_OPT = re.compile(r"(?:các\s+)?phương\s+án\s+(?:khác|còn\s+lại)|các\s+phương\s+án\b", re.I)
+_OPT_REF = re.compile(r"phương\s+án\s+([A-H])\b", re.I)
+
+
+def trim_explain(text: str, answer: list[str]) -> str:
+    """Bỏ các câu giải thích bàn về phương án KHÔNG được chọn (model nhỏ hay tự thêm lý do loại trừ bằng
+    kiến thức ngoài sách). Chỉ đổi phần giải thích, không đổi đáp án. Giữ nguyên nếu bỏ hết."""
+    text = re.split(r"<\|", text or "")[0].strip().rstrip("} ").strip()   # token rác khi model sinh quá đà
+    sents = [x for x in re.split(r"(?<=[.!?])\s+", text) if x]
+    keep = [x for x in sents
+            if not _OTHER_OPT.search(x)
+            and all(m.upper() in answer for m in _OPT_REF.findall(x))]
+    return " ".join(keep) if keep else text
+
+
+def tf_letters(options: dict[str, str]) -> tuple[str, str] | None:
+    """(chữ cái của "Đúng", chữ cái của "Sai") nếu phương án là đúng/sai, ngược lại None."""
+    t = f = None
+    for k, v in options.items():
+        w = unicodedata.normalize("NFC", v).strip().lower().rstrip(".")
+        if w in _TRUE_WORDS:
+            t = k
+        elif w in _FALSE_WORDS:
+            f = k
+    return (t, f) if t and f and len(options) == 2 else None
+
+
+def claim_text(stem: str) -> str | None:
+    """Phần phát biểu nêu giá trị được khẳng định (sau động từ khẳng định cuối cùng), nếu có số hoặc dãy bit."""
+    ms = list(_CLAIM_VERB.finditer(stem))
+    seg = stem[ms[-1].end():] if ms else stem
+    if re.search(r"[01]{2,}", seg.replace(" ", "")) or units.quantities(seg):
+        return seg
+    return None
+
+
+def tf_question(stem: str) -> str | None:
+    """Đổi phát biểu đúng/sai thành câu hỏi giá trị để model chỉ tính, không tự so sánh.
+
+    "... nhồi bit là 01111101." → "... nhồi bit là dãy bit nào?"; "... tốc độ bit là 2 Mbit/s." → "... là bao nhiêu Mbit/s?"
+    """
+    ms = list(_CLAIM_VERB.finditer(stem))
+    start = ms[-1].end() if ms else 0
+    seg = stem[start:]
+    q = units.QTY.search(seg)
+    while q and q.group(3) is None:       # bỏ qua dạng "10^-3" không có phần số đứng đầu
+        q = units.QTY.search(seg, q.end())
+    if q and q.group(7):                  # số có đơn vị: thay riêng phần số
+        new = seg[:q.start()] + "bao nhiêu " + seg[q.start(7):]
+    else:
+        b = re.search(r"[01]{2,}", seg)
+        if b:
+            new = seg[:b.start()] + "dãy bit nào" + seg[b.end():]
+        elif q:
+            new = seg[:q.start()] + "bao nhiêu" + seg[q.end():]
+        else:
+            return None
+    return (stem[:start] + new).rstrip(" .") + "?"
+
+
+def tf_verdict(value, unit: str, claim: str) -> bool | None:
+    """Kết quả tính có khớp giá trị trong phát biểu không (sai số ≤ 2%, có đổi đơn vị). None nếu không so được."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        v = value.replace(" ", "")
+        if units.BITS.match(v):
+            bits = re.findall(r"[01]{2,}", claim.replace(" ", ""))
+            return (bits[-1] == v) if bits else None
+        try:
+            float(v.replace(",", "."))
+        except ValueError:
+            return None            # mã trả về chữ (vd 'A'): không dùng
+    if not units.quantities(claim):
+        return None
+    return bool(units.match_options(value, unit, {"x": claim}))
+
+
+def tf_calc_vote(stem: str, samples: list[dict], letters: tuple[str, str]) -> tuple[list[str], float, int] | None:
+    """Bỏ phiếu Đúng/Sai bằng mã từ kết quả của các mẫu. Trả về (đáp án, tỉ lệ đồng thuận trên mọi mẫu, số phiếu)."""
+    claim = claim_text(stem)
+    if claim is None:
+        return None
+    ok = [s for s in samples if s["ok"]]
+    # mẫu gọi hàm có sẵn (bit_stuff, crc_*, parity*…) cho kết quả tất định; mẫu tự viết mã dãy bit hay sai,
+    # nên khi đã có mẫu dùng hàm thì chỉ tính phiếu của các mẫu đó
+    if any(_uses_tool(s["code"]) for s in ok):
+        ok = [s for s in ok if _uses_tool(s["code"])]
+    votes = [tf_verdict(s["value"], s["unit"], claim) for s in ok]
+    votes = [v for v in votes if v is not None]
+    if not votes:
+        return None
+    n_true = sum(votes)
+    ans = letters[0] if n_true * 2 > len(votes) else letters[1]
+    win = max(n_true, len(votes) - n_true)
+    return [ans], win / len(samples), len(votes)
+
+
+TOOL_WEIGHT = 1.5  # mẫu gọi hàm có sẵn (crc_*, parity*, bit_stuff…) đáng tin hơn mẫu tự tính tay
+
+
+def _uses_tool(code: str) -> bool:
+    return any(re.search(rf"\b{name}\s*\(", code) for name in tools.TOOL_FUNCS)
+
+
+def _weighted_vote(samples: list[dict], key: str) -> tuple[list[str], float]:
+    """Bỏ phiếu một đáp án có trọng số: mẫu gọi hàm có sẵn được TOOL_WEIGHT phiếu. Trả về (đáp án, tỉ lệ phiếu)."""
+    score: dict[str, float] = {}
+    for s in samples:
+        if s[key]:
+            score[s[key][0]] = score.get(s[key][0], 0.0) + (TOOL_WEIGHT if _uses_tool(s["code"]) else 1.0)
+    if not score:
+        return [], 0.0
+    best = max(score, key=score.get)
+    return [best], score[best] / sum(score.values())
+
+
+def calc(stem: str, options: dict[str, str], retrieval: dict, *, thinking: bool = False, n: int = 1,
+         max_tokens: int | None = None, seed: int | None = None, timeout: float | None = None) -> dict:
+    """Nhánh tính toán: model viết mã → python_calc → so khớp số với phương án (sai số ≤ 2%) → bỏ phiếu.
+
+    Không phương án nào khớp: nhờ nhánh tra cứu chọn (có gợi ý các giá trị đã tính), độ tin cậy hạ 0,5 lần.
+    Trả về {answer, confidence, agreement, matched, samples, latency}.
+    """
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    t0 = time.time()
+    # câu đúng/sai: đưa model câu hỏi giá trị (không kèm giá trị cần kiểm và phương án Đúng/Sai) để nó chỉ tính
+    tf = tf_letters(options)
+    tf_q = tf_question(stem) if tf and claim_text(stem) else None
+    msgs = [{"role": "system", "content": prompts.SYSTEM_CALC},
+            {"role": "user", "content": prompts.calc_user(retrieval["context"], tf_q or stem, {} if tf_q else options)}]
+    if max_tokens is None:
+        max_tokens = 2500 if thinking else 700
+    r = reasoner.chat(msgs, schema=CALC_SCHEMA, thinking=thinking, max_tokens=max_tokens, n=n, seed=seed,
+                      timeout=timeout)
+    with ThreadPoolExecutor(max(1, len(r["choices"]))) as ex:
+        samples = list(ex.map(lambda ch: _calc_sample(msgs, ch, options, thinking, seed, timeout), r["choices"]))
+
+    if tf_q:   # câu đúng/sai: mã tự so kết quả tính với giá trị trong phát biểu, không nhờ model so
+        v = tf_calc_vote(stem, samples, tf)
+        if v is not None:
+            answer, conf, n_votes = v
+            return {"answer": answer, "agreement": conf, "matched": True, "approx": False, "tf_compare": True,
+                    "tf_claim": claim_text(stem), "tf_question": tf_q, "tf_votes": n_votes, "confidence": round(conf, 3),
+                    "samples": samples, "latency": time.time() - t0}
+
+    answer, agree = _weighted_vote(samples, "answer")
+    approx = False
+    if not answer:   # không mẫu nào khớp trong 2%: thử khớp gần đúng (phương án ước lượng thô)
+        answer, agree = _weighted_vote(samples, "approx")
+        approx = bool(answer)
+    matched = bool(answer)
+    out = {"answer": answer, "agreement": agree, "matched": matched, "approx": approx, "samples": samples}
+    if matched:
+        # đồng thuận tính trên toàn bộ mẫu (mẫu không khớp được coi là phiếu trắng)
+        key = "approx" if approx else "answer"
+        agree_all = sum(s[key] == answer for s in samples) / len(samples)
+        out["confidence"] = round(agree_all * (0.8 if approx else 1.0), 3)
+    else:
+        vals = [f"{s['value']} {s['unit']}".strip() for s in samples if s["ok"]]
+        hint = (f"\n\n(Ghi chú cho người giải: phép tính thử cho kết quả {', '.join(vals[:3])}, "
+                "không khớp phương án nào trong sai số 2%; hãy đọc lại đề và chọn phương án hợp lý nhất.)") if vals else ""
+        lk = lookup(stem + hint, options, retrieval, thinking=False, n=1, seed=seed, timeout=timeout)
+        out.update(answer=lk["answer"], confidence=round(0.5 * lk["confidence"], 3), fallback=lk)
+    out["latency"] = time.time() - t0
+    return out
+
+
+# ================================================================ bước 10: chấm từng phương án (nhiều đáp án)
+
+
+def judge_schema(letters: list[str]) -> dict:
+    item = {"type": "object",
+            "properties": {"bang_chung": {"type": "string", "maxLength": 250}, "dung": {"type": "boolean"}},
+            "required": ["bang_chung", "dung"], "additionalProperties": False}
+    return {"type": "object", "properties": {k: item for k in letters}, "required": letters,
+            "additionalProperties": False}
+
+
+def judge(stem: str, options: dict[str, str], retrieval: dict, *, thinking: bool = False, n: int = 1,
+          max_tokens: int | None = None, seed: int | None = None, timeout: float | None = None) -> dict:
+    """Nhánh nhiều đáp án: chấm đúng/sai từng phương án, bỏ phiếu theo từng phương án.
+    Trả về {answer, confidence, agreement, judgements, samples, latency}."""
+    letters = list(options)
+    msgs = [{"role": "system", "content": prompts.SYSTEM_JUDGE},
+            {"role": "user", "content": prompts.judge_user(retrieval["context"], stem, options)}]
+    if max_tokens is None:
+        max_tokens = 2500 if thinking else 900
+    r = reasoner.chat(msgs, schema=judge_schema(letters), thinking=thinking, max_tokens=max_tokens, n=n, seed=seed,
+                      timeout=timeout)
+    samples = []
+    for ch in r["choices"]:
+        p = ch["parsed"] or {}
+        js = {k: bool((p.get(k) or {}).get("dung")) for k in letters} if p else {}
+        samples.append({"judgements": js, "answer": [k for k in letters if js.get(k)],
+                        "rescued": ch.get("rescued", False)})
+    answer, agree = vote([s["answer"] for s in samples], letters, multi=True)
+    valid = [s for s in samples if s["judgements"]]
+    # tỉ lệ phiếu "đúng" của từng phương án; độ tin cậy = trung bình độ dứt khoát của các phương án
+    share = {k: (sum(s["judgements"][k] for s in valid) / len(valid) if valid else 0.0) for k in letters}
+    decisive = sum(max(v, 1 - v) for v in share.values()) / len(letters) if valid else 0.0
+    return {"answer": answer, "agreement": agree, "judgements": share,
+            "confidence": round(decisive if answer else 0.0, 3), "samples": samples,
+            "latency": r["latency"], "tokens": r["usage"].get("completion_tokens", 0)}

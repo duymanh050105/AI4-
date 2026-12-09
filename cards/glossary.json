@@ -1,0 +1,370 @@
+{
+ "AFP": {
+  "full": "Alternate Flanks Pulse",
+  "source": "c0601"
+ },
+ "AI": {
+  "full": "Analog Input",
+  "source": "c0521"
+ },
+ "ALI": {
+  "full": "Application Layer Interface",
+  "source": "c0357"
+ },
+ "AO": {
+  "full": "Analog Output",
+  "source": "c0521"
+ },
+ "APM": {
+  "full": "Alternate Pulse Modulation",
+  "source": "c0496"
+ },
+ "ARP": {
+  "full": "Address Resolution Protocol",
+  "source": "c0540"
+ },
+ "ARPA": {
+  "full": "Advanced Research Projects Agency",
+  "source": "c0104"
+ },
+ "AS-i": {
+  "full": "Actuator Sensor Interface",
+  "source": "c0601"
+ },
+ "ASCII": {
+  "full": "American Standard Code for Information Interchange",
+  "source": "c0438"
+ },
+ "ASIC": {
+  "full": "Application Specific Integrated Circuit",
+  "source": "c0274"
+ },
+ "AWG": {
+  "full": "American Wire Gauge",
+  "source": "c0601"
+ },
+ "BLL": {
+  "full": "Basic Link Layer",
+  "source": "c0463"
+ },
+ "CAL": {
+  "full": "CAN Application Layer",
+  "source": "c0412"
+ },
+ "CAN": {
+  "full": "Controller Area Network",
+  "source": "c0601"
+ },
+ "CD": {
+  "full": "Compel Data",
+  "source": "c0510"
+ },
+ "CORBA": {
+  "full": "Common Object Request Broker Architecture",
+  "source": "c0308"
+ },
+ "COS": {
+  "full": "Change of State",
+  "source": "c0421"
+ },
+ "CRC": {
+  "full": "Cyclic Redundancy Check",
+  "source": "c0601"
+ },
+ "CS": {
+  "full": "Control Selector",
+  "source": "c0521"
+ },
+ "CSMA/CA": {
+  "full": "Carrier Sense Multiple Access with Collision Avoidance",
+  "source": "c0601"
+ },
+ "CSMA/CD": {
+  "full": "Carrier Sense Multiple Access with Collision Detection",
+  "source": "c0601"
+ },
+ "CSRD": {
+  "full": "Cyclic Send and Request Data with Reply",
+  "source": "c0343"
+ },
+ "DCE": {
+  "full": "Data Communication Equipment",
+  "source": "c0601"
+ },
+ "DCOM": {
+  "full": "Distributed Component Object Model",
+  "source": "c0308"
+ },
+ "DDL": {
+  "full": "Device Description Language",
+  "source": "c0389"
+ },
+ "DDLM": {
+  "full": "Direct Data Link Mapper",
+  "source": "c0372"
+ },
+ "DHCP": {
+  "full": "Dynamic Host Control Protocol",
+  "source": "c0555"
+ },
+ "DI": {
+  "full": "Digital Input",
+  "source": "c0521"
+ },
+ "DLL": {
+  "full": "Dynamic Link Library",
+  "source": "c0308"
+ },
+ "DNS": {
+  "full": "Domain Name Service",
+  "source": "c0601"
+ },
+ "DPM": {
+  "full": "Dual-Port Memory",
+  "source": "c0480"
+ },
+ "DTE": {
+  "full": "Data Terminal Equipment",
+  "source": "c0601"
+ },
+ "EDD": {
+  "full": "Electronic Device Description",
+  "source": "c0372"
+ },
+ "EIA": {
+  "full": "Electronic Industry Association",
+  "source": "c0188"
+ },
+ "FAS": {
+  "full": "Fieldbus Access Sublayer",
+  "source": "c0502"
+ },
+ "FBAP": {
+  "full": "Function Block Application Process – ứng dụng khối chức năng",
+  "source": "c0556"
+ },
+ "FCS": {
+  "full": "Frame Check Sequence",
+  "source": "c0084"
+ },
+ "FDDI": {
+  "full": "Fibre Distributed Data Interface",
+  "source": "c0601"
+ },
+ "FDE": {
+  "full": "Fault Disconnection Equipment",
+  "source": "c0240"
+ },
+ "FDL": {
+  "full": "Fieldbus Data Link",
+  "source": "c0601"
+ },
+ "FDT": {
+  "full": "Field Device Tool",
+  "source": "c0372"
+ },
+ "FF": {
+  "full": "Fieldbus Foundation",
+  "source": "c0501"
+ },
+ "FMS": {
+  "full": "Fieldbus Message Specification",
+  "source": "c0601"
+ },
+ "FSK": {
+  "full": "Frequency Shift Keying",
+  "source": "c0601"
+ },
+ "FTP": {
+  "full": "File Transfer Protocol",
+  "source": "c0601"
+ },
+ "HART": {
+  "full": "Highway Adressable Remote Transducer",
+  "source": "c0079"
+ },
+ "HDLC": {
+  "full": "High Level Data-link Control",
+  "source": "c0601"
+ },
+ "HSE": {
+  "full": "High Speed Ethernet",
+  "source": "c0016"
+ },
+ "IE": {
+  "full": "Industrial Ethernet",
+  "source": "c0559"
+ },
+ "IP": {
+  "full": "Internet Protocol",
+  "source": "c0540"
+ },
+ "LAS": {
+  "full": "Link Active Scheduler",
+  "source": "c0510"
+ },
+ "LLC": {
+  "full": "Logical Link Control",
+  "source": "c0601"
+ },
+ "LLI": {
+  "full": "Lower Layer Interface",
+  "source": "c0333"
+ },
+ "LRC": {
+  "full": "Longitudinal Redundancy Check",
+  "source": "c0447"
+ },
+ "MAC": {
+  "full": "Medium Access Control",
+  "source": "c0602"
+ },
+ "MAP": {
+  "full": "Manufactoring Automation Protocol",
+  "source": "c0602"
+ },
+ "MBP": {
+  "full": "Manchester coded, Bus Powered",
+  "source": "c0333"
+ },
+ "ML": {
+  "full": "Manual Loader",
+  "source": "c0521"
+ },
+ "MMS": {
+  "full": "Manufactoring Message Specification",
+  "source": "c0602"
+ },
+ "MPS": {
+  "full": "Manufactoring Periodic/aperiodic Services",
+  "source": "c0602"
+ },
+ "MTBF": {
+  "full": "Mean Time Between Failures",
+  "source": "c0602"
+ },
+ "NRZ": {
+  "full": "Non-Return To Zero",
+  "source": "c0602"
+ },
+ "ODVA": {
+  "full": "Open DeviceNet Vendor Association",
+  "source": "c0418"
+ },
+ "OMG": {
+  "full": "Object Management Group",
+  "source": "c0308"
+ },
+ "OPC": {
+  "full": "OLE for Process Control",
+  "source": "c0602"
+ },
+ "OSI": {
+  "full": "Open System Interconnection",
+  "source": "c0602"
+ },
+ "PD": {
+  "full": "Proportional/Derivative",
+  "source": "c0521"
+ },
+ "PID": {
+  "full": "Proportional/Integral/Derivative",
+  "source": "c0521"
+ },
+ "PMS": {
+  "full": "Peripheral Message Specification",
+  "source": "c0602"
+ },
+ "PTB": {
+  "full": "Physikalische Technische Bundesanstalt, Viện Kỹ thuật Vật lý Liên bang Đức",
+  "source": "c0236"
+ },
+ "RAC": {
+  "full": "Remote Access Control",
+  "source": "c0602"
+ },
+ "RTU": {
+  "full": "Remote Terminal Unit",
+  "source": "c0441"
+ },
+ "RZ": {
+  "full": "Return to Zero",
+  "source": "c0602"
+ },
+ "SAP": {
+  "full": "Service Access Point",
+  "source": "c0366"
+ },
+ "SDA": {
+  "full": "Send Data with Acknowledge",
+  "source": "c0343"
+ },
+ "SDN": {
+  "full": "Send Data with No Acknowledge",
+  "source": "c0343"
+ },
+ "SFD": {
+  "full": "Start of Frame Delimiter",
+  "source": "c0540"
+ },
+ "SMTP": {
+  "full": "Simple Mail Transfer Protocol",
+  "source": "c0602"
+ },
+ "SNMP": {
+  "full": "Simple Network Management Protocol",
+  "source": "c0602"
+ },
+ "SRD": {
+  "full": "Send and Request Data with Reply",
+  "source": "c0343"
+ },
+ "STP": {
+  "full": "Shielded Twisted Pair",
+  "source": "c0602"
+ },
+ "TCP": {
+  "full": "Transmission Control Protocol",
+  "source": "c0554"
+ },
+ "TCP/IP": {
+  "full": "Transmission Control Protocol/Internet Protocol",
+  "source": "c0602"
+ },
+ "TDMA": {
+  "full": "Time Division Multiple Access",
+  "source": "c0602"
+ },
+ "TIA": {
+  "full": "Telecommunication Industry Association",
+  "source": "c0188"
+ },
+ "UART": {
+  "full": "Universal Asynchronous Receiver/Transmitter",
+  "source": "c0602"
+ },
+ "UDP": {
+  "full": "User Data Protocol",
+  "source": "c0602"
+ },
+ "USB": {
+  "full": "Universal Serial Bus",
+  "source": "c0289"
+ },
+ "UTP": {
+  "full": "Unshielded Twisted Pair",
+  "source": "c0602"
+ },
+ "VCR": {
+  "full": "Virtual Communication Relationships",
+  "source": "c0516"
+ },
+ "VFD": {
+  "full": "Virtual Field Device",
+  "source": "c0371"
+ },
+ "VMD": {
+  "full": "Virtual Manufacturing Device",
+  "source": "c0111"
+ }
+}

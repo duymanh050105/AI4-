@@ -1,0 +1,11 @@
+{
+ "model": "qwen3",
+ "n": 579,
+ "dim": 1024,
+ "max_len": 1024,
+ "device": "cpu",
+ "dtype": "torch.float32",
+ "load_s": 2.9,
+ "encode_s": 614.1,
+ "torch": "2.10.0+cu130"
+}

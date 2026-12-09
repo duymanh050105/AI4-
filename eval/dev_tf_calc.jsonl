@@ -1,0 +1,12 @@
+{"id": "t01", "question": "Với tốc độ truyền 500 kbit/s, thời gian bit là 2 µs.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["A"], "kind": "calc", "type": "tf"}
+{"id": "t02", "question": "Với tốc độ truyền 500 kbit/s, thời gian bit là 20 µs.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["B"], "kind": "calc", "type": "tf"}
+{"id": "t03", "question": "Để phân biệt 16 màu cần 4 bit.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["A"], "kind": "calc", "type": "tf"}
+{"id": "t04", "question": "Để phân biệt 16 màu cần 8 bit.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["B"], "kind": "calc", "type": "tf"}
+{"id": "t05", "question": "Với tần số nhịp 1 MHz và mỗi nhịp truyền 2 bit thì tốc độ bit là 2 Mbit/s.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["A"], "kind": "calc", "type": "tf"}
+{"id": "t06", "question": "Một phương pháp có khoảng cách Hamming HD = 4 phát hiện chắc chắn được 4 bit lỗi.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["B"], "kind": "calc", "type": "tf"}
+{"id": "t07", "question": "Theo chuẩn 802.3, khung Ethernet tối thiểu 64 byte thì ô dữ liệu tối thiểu là 46 byte.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["A"], "kind": "calc", "type": "tf"}
+{"id": "t08", "question": "Dãy 1001101 thêm bit parity chẵn thì chuỗi gửi đi là 10011011.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["B"], "kind": "calc", "type": "tf"}
+{"id": "t09", "question": "Phần dư CRC của thông tin 110101 với đa thức phát 1011 là 111.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["A"], "kind": "calc", "type": "tf"}
+{"id": "t10", "question": "Trong truyền dẫn chênh lệch đối xứng, với V_OS = 2,5 V, V_NOISE = 0,5 V và V_GPD = 1 V thì điện áp chế độ chung V_CM là 4 V.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["A"], "kind": "calc", "type": "tf"}
+{"id": "t11", "question": "Chuỗi 0111111 sau khi nhồi bit (chèn 0 sau năm bit 1 liên tiếp) là 01111101.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["A"], "kind": "calc", "type": "tf"}
+{"id": "t12", "question": "Khung dữ liệu CAN chuẩn mang 8 byte dữ liệu có độ dài 128 bit.", "options": {"A": "Đúng", "B": "Sai"}, "answer": ["B"], "kind": "calc", "type": "tf"}

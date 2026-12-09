@@ -55,10 +55,19 @@ def build_bm25():
 
 @lru_cache(maxsize=1)
 def _load_bm25():
-    import bm25s
-
     d = INDEX_DIR / "bm25"
-    return bm25s.BM25.load(str(d)), json.loads((d / "ids.json").read_text(encoding="utf-8"))
+    try:
+        import bm25s
+
+        return bm25s.BM25.load(str(d)), json.loads((d / "ids.json").read_text(encoding="utf-8"))
+    except ModuleNotFoundError:
+        from rank_bm25 import BM25Okapi
+
+        cs = data.load_chunks()
+        ids_path = d / "ids.json"
+        ids = json.loads(ids_path.read_text(encoding="utf-8")) if ids_path.exists() else list(cs)
+        corpus = [tokenize(data.bm25_field(cs[i])) for i in ids]
+        return BM25Okapi(corpus), ids
 
 
 def bm25_search(query: str, k: int = 30) -> list[tuple[str, float]]:

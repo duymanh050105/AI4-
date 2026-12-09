@@ -1,13 +1,15 @@
-"""Client gọi Qwen3.5-4B qua vLLM (API kiểu OpenAI) – bước 7.
+"""Client gọi Qwen3.5-4B qua vLLM HTTP (httpx) hoặc fallback transformers cục bộ – bước 7.
 
-Chỉ lo phần gọi model: thinking bật/tắt, JSON theo schema, giới hạn token, đo thời gian.
-Các nhánh suy luận (lookup / calc / multi) dựng ở bước 8–10 dùng lại hàm `chat`.
+Không phụ thuộc SDK openai để đảm bảo tuân thủ chặt thể lệ chạy offline.
 """
 from __future__ import annotations
 
 import json
+import re
 import time
 from functools import lru_cache
+
+import httpx
 
 from agent import config
 
@@ -37,18 +39,24 @@ def normalize_answer(ans, letters: list[str]) -> list[str]:
     return [x for x in letters if x in picked]
 
 
-@lru_cache(maxsize=1)
-def client(base_url: str = config.VLLM_URL, timeout: float = 90.0):
-    from openai import OpenAI
-
-    return OpenAI(base_url=base_url, api_key="EMPTY", timeout=timeout, max_retries=0)
-
-
 def server_ready(base_url: str = config.VLLM_URL) -> bool:
     try:
-        return any(m.id == config.VLLM_MODEL for m in client(base_url, 5.0).models.list().data)
+        r = httpx.get(f"{base_url.rstrip('/')}/models", timeout=3.0)
+        if r.status_code != 200:
+            return False
+        data = r.json().get("data", [])
+        return any(m.get("id") == config.VLLM_MODEL for m in data)
     except Exception:
         return False
+
+
+def backend_ready() -> bool:
+    """Kiểm tra có ít nhất một backend suy luận khả dụng (vLLM hoặc transformers local)."""
+    if config.INFER_BACKEND == "transformers":
+        return config.LLM_PATH.exists()
+    if config.INFER_BACKEND == "vllm":
+        return server_ready()
+    return server_ready() or config.LLM_PATH.exists()
 
 
 CUT_NOTE = "Đã hết thời gian suy nghĩ. Tôi sẽ chọn đáp án hợp lý nhất dựa trên những gì đã phân tích."
@@ -57,68 +65,213 @@ CUT_NOTE = "Đã hết thời gian suy nghĩ. Tôi sẽ chọn đáp án hợp l
 def _parse(content: str, schema: dict | None):
     if schema is None:
         return None
+    txt = (content or "").strip()
+    txt = re.sub(r"<think>.*?</think>", "", txt, flags=re.DOTALL).strip()
+    if txt.startswith("```"):
+        txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt, flags=re.DOTALL).strip()
     try:
-        return json.loads(content)
+        return json.loads(txt)
     except (json.JSONDecodeError, TypeError):
+        m = re.search(r"\{.*\}", txt, flags=re.DOTALL)
+        if m:
+            try:
+                return json.loads(m.group(0))
+            except (json.JSONDecodeError, TypeError):
+                return None
         return None
 
 
-def _rescue(messages: list[dict], reasoning: str, schema: dict | None, max_tokens: int, seed, timeout) -> dict:
-    """Mẫu thinking bị cắt giữa chừng (hết max_tokens khi chưa trả lời): đóng </think> rồi bắt trả lời ngay.
+def _post_chat(payload: dict, base_url: str = config.VLLM_URL, timeout: float | None = None) -> dict:
+    r = httpx.post(
+        f"{base_url.rstrip('/')}/chat/completions",
+        json=payload,
+        timeout=timeout or 90.0,
+    )
+    r.raise_for_status()
+    return r.json()
 
-    Template Qwen3.5 giữ nguyên khối <think> của tin nhắn assistant đứng sau câu hỏi cuối, nên dùng
-    continue_final_message để model viết tiếp ngay sau </think>.
-    """
+
+def _rescue(messages: list[dict], reasoning: str, schema: dict | None, max_tokens: int, seed, timeout) -> dict:
+    """Mẫu thinking bị cắt giữa chừng (hết max_tokens khi chưa trả lời): đóng </think> rồi bắt trả lời ngay."""
     prefix = f"<think>\n{reasoning.rstrip()}\n\n{CUT_NOTE}\n</think>\n\n"
     msgs = messages + [{"role": "assistant", "content": prefix}]
-    extra = {"top_k": 20, "continue_final_message": True, "add_generation_prompt": False,
-             "chat_template_kwargs": {"enable_thinking": True}}
-    kwargs = {"seed": seed} if seed is not None else {}
+    payload: dict = {
+        "model": config.VLLM_MODEL,
+        "messages": msgs,
+        "max_tokens": max_tokens,
+        "temperature": 0.7,
+        "top_p": 0.8,
+        "top_k": 20,
+        "presence_penalty": 1.5,
+        "continue_final_message": True,
+        "add_generation_prompt": False,
+        "chat_template_kwargs": {"enable_thinking": True},
+    }
+    if seed is not None:
+        payload["seed"] = seed
     if schema is not None:
-        kwargs["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}
-    c = client() if timeout is None else client().with_options(timeout=timeout)
-    r = c.chat.completions.create(model=config.VLLM_MODEL, messages=msgs, max_tokens=max_tokens, temperature=0.7,
-                                  top_p=0.8, presence_penalty=1.5, extra_body=extra, **kwargs)
-    ch = r.choices[0]
-    # Phần sinh thêm có thể bị reasoning parser xếp vào reasoning nếu nó không thấy </think> trong đầu ra.
-    content = ch.message.content or getattr(ch.message, "reasoning_content", None) or \
-        getattr(ch.message, "reasoning", None) or ""
-    return {"content": content, "parsed": _parse(content, schema), "finish": ch.finish_reason,
-            "tokens": r.usage.completion_tokens if r.usage else 0}
+        payload["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}
+    r = _post_chat(payload, timeout=timeout)
+    ch = r["choices"][0]
+    msg = ch["message"]
+    content = msg.get("content") or msg.get("reasoning_content") or msg.get("reasoning") or ""
+    return {
+        "content": content,
+        "parsed": _parse(content, schema),
+        "finish": ch.get("finish_reason"),
+        "tokens": (r.get("usage") or {}).get("completion_tokens", 0),
+    }
 
 
-def chat(messages: list[dict], *, schema: dict | None = None, thinking: bool = False, max_tokens: int = 1024,
-         n: int = 1, seed: int | None = None, timeout: float | None = None, rescue_tokens: int = 400,
-         **overrides) -> dict:
-    """Gọi model một lần (n mẫu). Trả về {choices: [{content, reasoning, parsed, finish, rescued}], usage, latency}.
+@lru_cache(maxsize=1)
+def _load_transformers_llm():
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    - thinking=False tắt chế độ suy nghĩ qua chat_template_kwargs.
-    - schema: ép đầu ra đúng JSON schema (structured outputs của vLLM). Với thinking=True, ràng buộc
-      chỉ áp lên phần trả lời sau khi model nghĩ xong.
-    - max_tokens tính cả phần thinking, nên đó cũng là giới hạn thinking.
-    - Mẫu thinking hết token khi chưa trả lời được cứu bằng một lần gọi ngắn (rescue_tokens; 0 = tắt).
-    """
+    path = str(config.LLM_PATH)
+    tok = AutoTokenizer.from_pretrained(path, local_files_only=True)
+    dtype = torch.float16 if torch.cuda.is_available() else torch.float32
+    model = AutoModelForCausalLM.from_pretrained(
+        path,
+        local_files_only=True,
+        torch_dtype=dtype,
+        device_map="auto" if torch.cuda.is_available() else None,
+    )
+    model.eval()
+    return tok, model
+
+
+def _chat_transformers(
+    messages: list[dict],
+    *,
+    schema: dict | None,
+    thinking: bool,
+    max_tokens: int,
+    n: int,
+    seed: int | None,
+    **overrides,
+) -> dict:
+    import torch
+
+    t0 = time.time()
+    tok, model = _load_transformers_llm()
+    if seed is not None:
+        torch.manual_seed(seed)
+    msgs = list(messages)
+    if schema is not None:
+        schema_hint = (
+            "\n\nHãy trả lời DUY NHẤT một đối tượng JSON hợp lệ theo schema sau (không kèm markdown): "
+            + json.dumps(schema, ensure_ascii=False)
+        )
+        msgs[-1] = {**msgs[-1], "content": msgs[-1]["content"] + schema_hint}
+
+    try:
+        prompt_text = tok.apply_chat_template(
+            msgs, tokenize=False, add_generation_prompt=True, enable_thinking=thinking
+        )
+    except TypeError:
+        prompt_text = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+
+    inputs = tok([prompt_text], return_tensors="pt").to(model.device)
     params = dict(SAMPLING["thinking" if thinking else "instruct"])
     params.update(overrides)
-    extra = {"top_k": params.pop("top_k"), "chat_template_kwargs": {"enable_thinking": thinking}}
-    kwargs = {}
-    if schema is not None:
-        kwargs["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}
-    if seed is not None:
-        kwargs["seed"] = seed
-    c = client() if timeout is None else client().with_options(timeout=timeout)
-    t0 = time.time()
-    r = c.chat.completions.create(model=config.VLLM_MODEL, messages=messages, max_tokens=max_tokens, n=n,
-                                  extra_body=extra, **params, **kwargs)
-    out = []
-    for ch in r.choices:
-        content = ch.message.content or ""
-        reasoning = getattr(ch.message, "reasoning_content", None) or getattr(ch.message, "reasoning", None) or ""
-        out.append({"content": content, "reasoning": reasoning, "parsed": _parse(content, schema),
-                    "finish": ch.finish_reason, "rescued": False})
-    usage = r.usage.model_dump() if r.usage else {}
+    temp = float(params.get("temperature", 0.7))
+    gen_kwargs: dict = {
+        "max_new_tokens": max_tokens,
+        "num_return_sequences": max(1, n),
+        "do_sample": temp > 0 and n > 1,
+        "pad_token_id": tok.eos_token_id,
+    }
+    if gen_kwargs["do_sample"]:
+        gen_kwargs["temperature"] = temp
+        gen_kwargs["top_p"] = float(params.get("top_p", 0.8))
+        gen_kwargs["top_k"] = int(params.get("top_k", 20))
 
-    # Cứu khi hết token mà chưa có câu trả lời dùng được: chưa trả lời gì, hoặc JSON bị cụt giữa chừng.
+    with torch.no_grad():
+        outputs = model.generate(**inputs, **gen_kwargs)
+
+    in_len = inputs["input_ids"].shape[1]
+    out = []
+    total_toks = 0
+    for seq in outputs:
+        gen_ids = seq[in_len:]
+        total_toks += len(gen_ids)
+        raw = tok.decode(gen_ids, skip_special_tokens=True)
+        reasoning = ""
+        m = re.search(r"<think>(.*?)</think>", raw, flags=re.DOTALL)
+        if m:
+            reasoning = m.group(1).strip()
+            content = raw[m.end() :].strip()
+        else:
+            content = raw.strip()
+        finish = "length" if len(gen_ids) >= max_tokens else "stop"
+        out.append({
+            "content": content,
+            "reasoning": reasoning,
+            "parsed": _parse(content, schema),
+            "finish": finish,
+            "rescued": False,
+        })
+    return {
+        "choices": out,
+        "usage": {"prompt_tokens": int(in_len), "completion_tokens": int(total_toks)},
+        "latency": time.time() - t0,
+    }
+
+
+def chat(
+    messages: list[dict],
+    *,
+    schema: dict | None = None,
+    thinking: bool = False,
+    max_tokens: int = 1024,
+    n: int = 1,
+    seed: int | None = None,
+    timeout: float | None = None,
+    rescue_tokens: int = 400,
+    **overrides,
+) -> dict:
+    """Gọi model một lần (n mẫu). Trả về {choices: [{content, reasoning, parsed, finish, rescued}], usage, latency}."""
+    use_tf = config.INFER_BACKEND == "transformers" or (
+        config.INFER_BACKEND == "auto" and not server_ready() and config.LLM_PATH.exists()
+    )
+    if use_tf:
+        return _chat_transformers(
+            messages, schema=schema, thinking=thinking, max_tokens=max_tokens, n=n, seed=seed, **overrides
+        )
+
+    params = dict(SAMPLING["thinking" if thinking else "instruct"])
+    params.update(overrides)
+    payload: dict = {
+        "model": config.VLLM_MODEL,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "n": n,
+        "top_k": params.pop("top_k"),
+        "chat_template_kwargs": {"enable_thinking": thinking},
+        **params,
+    }
+    if schema is not None:
+        payload["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}
+    if seed is not None:
+        payload["seed"] = seed
+
+    t0 = time.time()
+    r = _post_chat(payload, timeout=timeout)
+    out = []
+    for ch in r.get("choices", []):
+        msg = ch["message"]
+        content = msg.get("content") or ""
+        reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
+        out.append({
+            "content": content,
+            "reasoning": reasoning,
+            "parsed": _parse(content, schema),
+            "finish": ch.get("finish_reason"),
+            "rescued": False,
+        })
+    usage = dict(r.get("usage") or {})
+
     def broken(o):
         return o["finish"] == "length" and (not o["content"].strip() or (schema is not None and o["parsed"] is None))
 

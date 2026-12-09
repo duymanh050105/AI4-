@@ -162,7 +162,7 @@ def python_calc(code: str) -> dict:
     try:
         proc = subprocess.run(
             [sys.executable, "-I", str(_RUNNER), str(MEM_LIMIT)],
-            input=code, capture_output=True, text=True, timeout=TIMEOUT_S,
+            input=code, capture_output=True, text=True, encoding="utf-8", timeout=TIMEOUT_S,
         )
     except subprocess.TimeoutExpired:
         return {"ok": False, "value": None, "error": f"quá thời gian {TIMEOUT_S:g} giây"}

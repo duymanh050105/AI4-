@@ -1,4 +1,5 @@
 """Đường dẫn và tham số dùng chung."""
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -8,16 +9,17 @@ DATA_DIR = ROOT / "data"
 CARDS_DIR = ROOT / "cards"
 INDEX_DIR = ROOT / "index"
 
-LLM_PATH = AI_DIR / "Qwen3.5-4B"
-EMBED_PATH = AI_DIR / "bge-m3"
-EMBED_ALT_PATH = AI_DIR / "Qwen3-Embedding-0.6B"
-RERANK_PATH = AI_DIR / "bge-reranker-v2-m3"
+LLM_PATH = Path(os.getenv("AI4I_LLM_PATH", str(AI_DIR / "Qwen3.5-4B")))
+EMBED_PATH = Path(os.getenv("AI4I_EMBED_PATH", str(AI_DIR / "bge-m3")))
+EMBED_ALT_PATH = Path(os.getenv("AI4I_EMBED_ALT_PATH", str(AI_DIR / "Qwen3-Embedding-0.6B")))
+RERANK_PATH = Path(os.getenv("AI4I_RERANK_PATH", str(AI_DIR / "bge-reranker-v2-m3")))
 
-VLLM_URL = "http://localhost:8000/v1"
-VLLM_MODEL = "qwen"
+VLLM_URL = os.getenv("AI4I_VLLM_URL", "http://localhost:8000/v1")
+VLLM_MODEL = os.getenv("AI4I_VLLM_MODEL", "qwen")
+INFER_BACKEND = os.getenv("INFER_BACKEND", "auto").strip().lower()
 
 # ---- truy xuất (bước 6)
-DENSE_MODEL = "qwen3"      # "qwen3" hoặc "bge-m3" (cả hai đều đã dựng index)
+DENSE_MODEL = os.getenv("AI4I_DENSE_MODEL", "qwen3")      # "qwen3" hoặc "bge-m3" (cả hai đều đã dựng index)
 BM25_K = 30
 DENSE_K = 30
 RRF_K = 60

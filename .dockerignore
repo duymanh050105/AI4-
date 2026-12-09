@@ -1,0 +1,13 @@
+.git/
+.gitignore
+.venv/
+.venv-vllm/
+.venv-eval/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.vscode/
+.claude/
+*.log
+.env
+.env.*

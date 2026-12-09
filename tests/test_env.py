@@ -7,7 +7,7 @@ import pytest
 from agent import config
 
 
-@pytest.mark.parametrize("mod", ["bm25s", "sentence_transformers", "torch", "transformers", "openai", "numpy"])
+@pytest.mark.parametrize("mod", ["bm25s", "sentence_transformers", "torch", "transformers", "httpx", "numpy"])
 def test_import(mod):
     importlib.import_module(mod)
 

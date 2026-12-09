@@ -36,6 +36,18 @@ def heuristic(options: dict[str, str], context: str) -> list[str]:
     return [best]
 
 
+def _filter_options(options: dict[str, str], excluded_options=None) -> tuple[dict[str, str], list[str]]:
+    """Loại các phương án đã biết đối thủ chọn sai (chiến thuật chuyển lượt), luôn giữ ít nhất 1 phương án."""
+    if not excluded_options:
+        return dict(options), []
+    req = {str(x).strip().upper().rstrip(".)") for x in excluded_options if str(x).strip()}
+    applied = [k for k in options if k.upper() in req]
+    filtered = {k: v for k, v in options.items() if k.upper() not in req}
+    if not filtered:
+        return dict(options), []
+    return filtered, applied
+
+
 def _ok(fut) -> dict | None:
     if fut is None or not fut.done() or fut.exception() is not None:
         return None
@@ -44,22 +56,25 @@ def _ok(fut) -> dict | None:
 
 
 def solve(stem: str, options: dict[str, str], retrieval: dict, *, qtype: str = "single", is_calc: bool = False,
-          t_start: float | None = None, main_cfg: dict | None = None, branch: str | None = None) -> dict:
-    """Trả về {answer, confidence, source (main|fallback|heuristic), branch, main, fallback, errors, elapsed}."""
+          t_start: float | None = None, main_cfg: dict | None = None, branch: str | None = None,
+          excluded_options=None) -> dict:
+    """Trả về {answer, confidence, source (main|fallback|heuristic), branch, main, fallback, errors, elapsed, excluded_options}."""
     t_start = t_start or time.time()
     branch = branch or choose_branch(qtype, is_calc)
     fn = BRANCH_FUNCS[branch]
     multi = branch == "judge"
     main_cfg = dict(main_cfg or config.MAIN[branch])
     extra = {"multi": False} if branch == "lookup" else {}
+    active_options, applied_excluded = _filter_options(options, excluded_options)
 
     def left(limit):
         return max(1.0, t_start + limit - time.time())
 
     ex = ThreadPoolExecutor(2)
-    f_fb = ex.submit(fn, stem, options, retrieval, thinking=False, n=1, seed=0, timeout=left(config.HARD_LIMIT_S),
-                     **extra)
-    f_main = ex.submit(fn, stem, options, retrieval, seed=1, timeout=left(config.WATCHDOG_S), **main_cfg, **extra)
+    f_fb = ex.submit(fn, stem, active_options, retrieval, thinking=False, n=1, seed=0,
+                     timeout=left(config.HARD_LIMIT_S), **extra)
+    f_main = ex.submit(fn, stem, active_options, retrieval, seed=1, timeout=left(config.WATCHDOG_S),
+                       **main_cfg, **extra)
     wait([f_main], timeout=left(config.WATCHDOG_S))
     main = _ok(f_main)
     errors = [repr(f.exception()) for f in (f_main, f_fb) if f.done() and f.exception() is not None]
@@ -73,7 +88,7 @@ def solve(stem: str, options: dict[str, str], retrieval: dict, *, qtype: str = "
             res, source = fb, "fallback"
             res = dict(res, confidence=round(0.8 * res.get("confidence", 0.0), 3))
         else:
-            res, source = {"answer": heuristic(options, retrieval.get("context", "")), "confidence": 0.0}, "heuristic"
+            res, source = {"answer": heuristic(active_options, retrieval.get("context", "")), "confidence": 0.0}, "heuristic"
         errors = [repr(f.exception()) for f in (f_main, f_fb) if f.done() and f.exception() is not None]
     ex.shutdown(wait=False, cancel_futures=True)
 
@@ -83,4 +98,5 @@ def solve(stem: str, options: dict[str, str], retrieval: dict, *, qtype: str = "
         conf = min(1.0, conf + 0.1)        # hai luồng độc lập cùng kết luận
     answer = res["answer"] if multi else res["answer"][:1]
     return {"answer": answer, "confidence": round(conf, 3), "source": source, "branch": branch,
-            "main": main, "fallback": fb_now, "errors": errors, "elapsed": time.time() - t_start}
+            "main": main, "fallback": fb_now, "errors": errors, "elapsed": time.time() - t_start,
+            "excluded_options": applied_excluded}

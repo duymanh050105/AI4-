@@ -7,14 +7,24 @@ import ast
 import builtins
 import json
 import math
-import resource
 import sys
+from pathlib import Path
 
-sys.path.insert(0, __file__.rsplit("/agent/", 1)[0])  # chỉ để import agent.tools (mã của chính dự án)
+if hasattr(sys.stdin, "reconfigure"):
+    sys.stdin.reconfigure(encoding="utf-8")
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # chỉ để import agent.tools (mã của chính dự án)
 
 limit = int(sys.argv[1])
-resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
-resource.setrlimit(resource.RLIMIT_CPU, (3, 3))
+try:
+    import resource
+
+    resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+    resource.setrlimit(resource.RLIMIT_CPU, (3, 3))
+except ImportError:
+    pass
 
 from agent.tools import TOOL_FUNCS  # noqa: E402
 

@@ -1,0 +1,49 @@
+# ==============================================================================
+# AI4Industry Challenge 2026 — Hệ thống RAG trả lời trắc nghiệm kỹ thuật (≤ 7B)
+# Vận hành 100% offline · Yêu cầu Python 3.10+ · Chỉ dùng thư viện nguồn mở hợp lệ
+#
+# Lưu ý: KHÔNG cài thư viện SDK API thương mại (openai, anthropic, google-genai...).
+# Trên Linux GPU / Docker có thể cài thêm PyTorch CUDA tương ứng rồi bật HF_HUB_OFFLINE=1.
+# ==============================================================================
+
+# 1. Core LLM, Hugging Face & Kiểm chứng tham số (Qwen3.5-4B / Qwen3-4B)
+torch>=2.6.0                         # BSD-3-Clause / Apache-2.0
+transformers>=4.51.0                 # Apache-2.0
+accelerate>=1.0.0                    # Apache-2.0
+safetensors>=0.4.5                   # Apache-2.0
+huggingface_hub>=0.26.0              # Apache-2.0
+tokenizers>=0.21.0                   # Apache-2.0
+sentencepiece>=0.2.0                 # Apache-2.0
+protobuf>=5.27.0                     # BSD-3-Clause
+
+# Backend tăng tốc suy luận (chỉ cài trên Linux / Docker; Windows fallback sang transformers)
+vllm>=0.8.5; sys_platform == "linux" # Apache-2.0
+
+# 2. Dense Retrieval & Reranker (Qwen3-Embedding-0.6B / BAAI/bge-m3 & bge-reranker-v2-m3)
+sentence-transformers>=3.3.0         # Apache-2.0
+faiss-cpu>=1.8.0                     # MIT
+
+# 3. Sparse Retrieval (BM25) & Xử lý tiếng Việt
+bm25s>=0.2.0                         # MIT (bộ truy hồi chính trong agent/indexes.py)
+rank-bm25>=0.2.2                     # Apache-2.0 (fallback trên máy không cài bm25s)
+pyvi>=0.1.1                          # MIT
+rapidfuzz>=3.9.0                     # MIT
+markdown-it-py>=3.0.0                # MIT
+regex>=2024.7.24                     # Apache-2.0
+
+# 4. Toán học, Đánh giá & Sandbox tính toán
+numpy>=1.26.0                        # BSD-3-Clause
+scipy>=1.13.0                        # BSD-3-Clause
+pandas>=2.2.0                        # BSD-3-Clause
+scikit-learn>=1.5.0                  # BSD-3-Clause
+sympy>=1.13.0                        # BSD-3-Clause
+
+# 5. Web UI Offline, HTTP Client vLLM & Kiểm thử
+fastapi>=0.115.0                     # MIT
+uvicorn>=0.30.0                      # BSD-3-Clause
+httpx>=0.27.0                        # BSD-3-Clause (gọi vLLM nội bộ localhost)
+pydantic>=2.9.0                      # MIT
+pyyaml>=6.0.2                        # MIT
+tqdm>=4.66.5                         # MIT / MPL-2.0
+rich>=13.8.0                         # MIT
+pytest>=8.3.0                        # MIT

@@ -7,13 +7,14 @@
 - {"id", "question", "options": ["...", "..."]}         phương án dạng list → gán A, B, C...
 - {"id", "question"} hoặc chuỗi thô                       phương án nằm trong đề → parser tách
 - có thể kèm "type": "single" | "multi" | "tf" để ghi đè nhận dạng của parser.
+- có thể kèm "excluded_options": ["C"] để loại phương án đối thủ đã chọn sai khi chuyển lượt.
 """
 from __future__ import annotations
 
 import time
 from functools import lru_cache
 
-from agent import aggregator, parser
+from agent import aggregator, data, indexes, parser, retrieval
 from agent.retrieval import get_retriever
 
 TF_OPTIONS = {"A": "Đúng", "B": "Sai"}
@@ -48,25 +49,89 @@ def warmup() -> None:
     get_retriever().retrieve("khởi động", {"A": "a", "B": "b"})
 
 
-def answer(item, *, main_cfg: dict | None = None) -> dict:
+def _bm25_fallback_retrieve(stem: str, options: dict[str, str], is_calc: bool, err: Exception) -> dict:
+    """Fallback truy hồi thuần BM25 + cards khi thiếu trọng số dense/reranker trên máy dev."""
+    full_text = stem + " " + " ".join(options.values())
+    forced = retrieval.direct_refs(full_text)[:3]
+    bm = [cid for cid, _ in indexes.bm25_search(retrieval.expand_query(stem), 8)]
+    top = retrieval.limit_figures(bm, 8, 2, forced)
+    tables = retrieval.match_tables(full_text)
+    formulas = retrieval.match_formulas(full_text, is_calc)
+    gl_map = retrieval.load_glossary()
+    gl = [f"- {a}: {gl_map[a]['full']}" for a in retrieval.find_abbreviations(full_text)[:8]]
+    ctx_ids = retrieval.expand_context(top, [t["chunk_id"] for t in tables])
+    return {
+        "chunks": top,
+        "context_ids": ctx_ids,
+        "formulas": [f["id"] for f in formulas],
+        "tables": [t["id"] for t in tables],
+        "context": retrieval.format_context(ctx_ids, formulas, gl),
+        "error": repr(err),
+    }
+
+
+def _extract_evidence(res: dict) -> str:
+    src = res.get("main") if res.get("source") == "main" else res.get("fallback")
+    if not isinstance(src, dict):
+        return ""
+    ans = res.get("answer") or []
+    for s in src.get("samples") or []:
+        if s.get("answer") == ans and s.get("evidence"):
+            return str(s["evidence"])
+    for s in src.get("samples") or []:
+        if s.get("evidence"):
+            return str(s["evidence"])
+    return ""
+
+
+def _build_citations(context_ids: list[str]) -> list[dict]:
+    if not context_ids:
+        return []
+    cs = data.load_chunks()
+    out = []
+    for cid in context_ids[:6]:
+        if cid in cs:
+            c = cs[cid]
+            out.append({"chunk_id": cid, "breadcrumb": c["breadcrumb"], "page_print": c["page_print"]})
+    return out
+
+
+def answer(item, *, main_cfg: dict | None = None, excluded_options=None) -> dict:
     t0 = time.time()
     q = normalize_item(item)
+    excl = excluded_options if excluded_options is not None else (item.get("excluded_options") if isinstance(item, dict) else None)
     out = {"id": q["id"], "type": q["type"], "is_calc": q["is_calc"]}
     if len(q["options"]) < 2:
         return {**out, "answer": [], "answer_text": [], "confidence": 0.0, "source": "no_options",
-                "branch": None, "elapsed": time.time() - t0, "error": "không tách được phương án"}
+                "branch": None, "excluded_options": [], "evidence": "", "citations": [],
+                "elapsed": time.time() - t0, "error": "không tách được phương án"}
     try:
         ret = get_retriever().retrieve(q["stem"], q["options"], q["is_calc"])
     except Exception as e:  # noqa: BLE001 – không để một câu làm hỏng cả lượt chạy
-        ret = {"context": "", "context_ids": [], "error": repr(e)}
+        try:
+            ret = _bm25_fallback_retrieve(q["stem"], q["options"], q["is_calc"], e)
+        except Exception:  # noqa: BLE001
+            ret = {"context": "", "context_ids": [], "error": repr(e)}
     t_ret = time.time() - t0
     try:
         r = aggregator.solve(q["stem"], q["options"], ret, qtype=q["type"], is_calc=q["is_calc"], t_start=t0,
-                             main_cfg=main_cfg)
+                             main_cfg=main_cfg, excluded_options=excl)
     except Exception as e:  # noqa: BLE001
-        r = {"answer": aggregator.heuristic(q["options"], ret.get("context", "")), "confidence": 0.0,
-             "source": "heuristic", "branch": None, "errors": [repr(e)]}
-    return {**out, "answer": r["answer"], "answer_text": [q["options"][k] for k in r["answer"]],
-            "confidence": r["confidence"], "source": r["source"], "branch": r["branch"],
-            "context_ids": ret.get("context_ids", []), "t_retrieval": round(t_ret, 2),
-            "elapsed": round(time.time() - t0, 2), "errors": r.get("errors", [])}
+        active_opts, applied = aggregator._filter_options(q["options"], excl)
+        r = {"answer": aggregator.heuristic(active_opts, ret.get("context", "")), "confidence": 0.0,
+             "source": "heuristic", "branch": None, "excluded_options": applied, "errors": [repr(e)]}
+    return {
+        **out,
+        "answer": r["answer"],
+        "answer_text": [q["options"][k] for k in r["answer"] if k in q["options"]],
+        "confidence": r["confidence"],
+        "source": r["source"],
+        "branch": r["branch"],
+        "excluded_options": r.get("excluded_options", []),
+        "evidence": _extract_evidence(r),
+        "citations": _build_citations(ret.get("context_ids", [])),
+        "context_ids": ret.get("context_ids", []),
+        "t_retrieval": round(t_ret, 2),
+        "elapsed": round(time.time() - t0, 2),
+        "errors": r.get("errors", []),
+    }

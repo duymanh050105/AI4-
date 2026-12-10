@@ -6,7 +6,7 @@ import unicodedata
 from collections import Counter
 from difflib import SequenceMatcher
 
-from agent import data, prompts, reasoner, tools, units
+from agent import data, parser, prompts, reasoner, tools, units
 
 EVIDENCE_MIN_MATCH = 0.8   # tỉ lệ ký tự của bằng chứng phải khớp liền một mạch với trích đoạn
 
@@ -425,8 +425,9 @@ def judge(stem: str, options: dict[str, str], retrieval: dict, *, thinking: bool
     """Nhánh nhiều đáp án: chấm đúng/sai từng phương án, bỏ phiếu theo từng phương án.
     Trả về {answer, confidence, agreement, judgements, samples, latency}."""
     letters = list(options)
+    neg = parser.is_negated(stem)   # mô hình chỉ chấm đúng/sai của từng phát biểu; việc đảo do mã làm
     msgs = [{"role": "system", "content": prompts.SYSTEM_JUDGE},
-            {"role": "user", "content": prompts.judge_user(retrieval["context"], stem, options)}]
+            {"role": "user", "content": prompts.judge_user(retrieval["context"], stem, options, parser.multi_count(stem))}]
     if max_tokens is None:
         max_tokens = 2500 if thinking else 900
     r = reasoner.chat(msgs, schema=judge_schema(letters), thinking=thinking, max_tokens=max_tokens, n=n, seed=seed,
@@ -434,13 +435,19 @@ def judge(stem: str, options: dict[str, str], retrieval: dict, *, thinking: bool
     samples = []
     for ch in r["choices"]:
         p = ch["parsed"] or {}
-        js = {k: bool((p.get(k) or {}).get("dung")) for k in letters} if p else {}
+        js = {k: bool((p.get(k) or {}).get("dung")) ^ neg for k in letters} if p else {}   # neg: chọn phương án SAI
         samples.append({"judgements": js, "answer": [k for k in letters if js.get(k)],
                         "rescued": ch.get("rescued", False)})
     answer, agree = vote([s["answer"] for s in samples], letters, multi=True)
     valid = [s for s in samples if s["judgements"]]
     # tỉ lệ phiếu "đúng" của từng phương án; độ tin cậy = trung bình độ dứt khoát của các phương án
     share = {k: (sum(s["judgements"][k] for s in valid) / len(valid) if valid else 0.0) for k in letters}
+    want = parser.multi_count(stem)
+    if valid and want and 1 <= want <= len(letters) and len(answer) != want:
+        # đề ghi rõ số đáp án cần chọn: lấy đúng chừng ấy phương án có tỉ lệ phiếu cao nhất
+        top = sorted(letters, key=lambda k: -share[k])[:want]
+        answer = [k for k in letters if k in top]
+        agree = sum(tuple(s["answer"]) == tuple(answer) for s in valid) / len(valid)
     decisive = sum(max(v, 1 - v) for v in share.values()) / len(letters) if valid else 0.0
     return {"answer": answer, "agreement": agree, "judgements": share,
             "confidence": round(decisive if answer else 0.0, 3), "samples": samples,

@@ -281,13 +281,32 @@ class Retriever:
         cs = data.load_chunks()
         return [(c, s) for c, s in rrf(lists) if cs[c]["part"] != "glossary"]
 
-    def rerank(self, query: str, cand_ids: list[str]) -> list[str]:
+    def rerank_scored(self, query: str, cand_ids: list[str]) -> list[tuple[str, float]]:
         cs = data.load_chunks()
         pairs = [(query, data.rerank_field(cs[c])) for c in cand_ids]
         scores = self.reranker().predict(pairs, batch_size=8, show_progress_bar=False)
-        return [c for c, _ in sorted(zip(cand_ids, scores), key=lambda x: -x[1])]
+        return sorted(zip(cand_ids, map(float, scores)), key=lambda x: -x[1])
 
-    def retrieve(self, stem: str, options: dict | None = None, is_calc: bool = False) -> dict:
+    def rerank(self, query: str, cand_ids: list[str]) -> list[str]:
+        return [c for c, _ in self.rerank_scored(query, cand_ids)]
+
+    def rerank_per_option(self, queries: list[str], cand_ids: list[str]) -> tuple[list[str], float | None]:
+        """Câu nhiều đáp án: mỗi phương án là một nhận định riêng cần bằng chứng riêng. Xếp theo thân câu hỏi,
+        nhưng đưa đoạn tốt nhất của từng phương án (câu hỏi + phương án) lên đầu để không phương án nào thiếu bằng chứng."""
+        cs = data.load_chunks()
+        pairs = [(q, data.rerank_field(cs[c])) for q in queries for c in cand_ids]
+        scores = self.reranker().predict(pairs, batch_size=16, show_progress_bar=False)
+        n = len(cand_ids)
+        by_q = [sorted(zip(cand_ids, scores[i * n:(i + 1) * n]), key=lambda x: -x[1]) for i in range(len(queries))]
+        head = []
+        for ranked_q in by_q[1:]:
+            c = ranked_q[0][0]
+            if c not in head:
+                head.append(c)
+        top = float(by_q[0][0][1]) if by_q[0] else None
+        return head + [c for c, _ in by_q[0] if c not in head], top
+
+    def retrieve(self, stem: str, options: dict | None = None, is_calc: bool = False, per_option: bool = False) -> dict:
         t0 = time.perf_counter()
         full_text = stem + " " + " ".join((options or {}).values())
         forced = direct_refs(full_text)[:3]
@@ -296,7 +315,14 @@ class Retriever:
         t1 = time.perf_counter()
 
         cand = [c for c, _ in fused[: config.RERANK_N]]
-        ranked = self.rerank(queries[0], cand) if self.use_reranker else cand
+        top_score = None   # điểm reranker cao nhất giữa thân câu hỏi và giáo trình: thấp = đề không liên quan tới sách
+        if not self.use_reranker or not cand:
+            ranked = cand
+        elif per_option and len(queries) > 1:
+            ranked, top_score = self.rerank_per_option(queries, cand)
+        else:
+            scored = self.rerank_scored(queries[0], cand)
+            ranked, top_score = [c for c, _ in scored], scored[0][1]
         t2 = time.perf_counter()
 
         top = limit_figures(ranked, config.TOP_K, config.MAX_FIGS, forced)
@@ -316,6 +342,7 @@ class Retriever:
             "formulas": [f["id"] for f in formulas],
             "tables": [t["id"] for t in tables],
             "queries": queries,
+            "top_score": top_score,
             "context": format_context(context_ids, formulas, gl),
             "timings": {"fuse_s": round(t1 - t0, 2), "rerank_s": round(t2 - t1, 2),
                         "total_s": round(time.perf_counter() - t0, 2)},

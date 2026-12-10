@@ -82,6 +82,7 @@ def test_multi_keeps_all_letters(monkeypatch):
 def test_choose_branch():
     assert aggregator.choose_branch("single", True) == "calc"
     assert aggregator.choose_branch("multi", False) == "judge"
+    assert aggregator.choose_branch("multi", True) == "judge"
     assert aggregator.choose_branch("tf", False) == "lookup"
 
 

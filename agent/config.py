@@ -25,6 +25,11 @@ DENSE_K = 30
 RRF_K = 60
 RERANK_N = 20              # số ứng viên đưa vào reranker
 TOP_K = 8                  # số chunk giữ lại sau rerank
+# Đề không liên quan tới giáo trình: điểm reranker cao nhất (thân câu hỏi so với mọi đoạn) dưới ngưỡng này thì
+# hạ độ tin cậy và không trích bằng chứng. Đo trên 291 câu: câu ngoài phạm vi/tấn công 0,00–0,05; câu thật một đáp
+# án không tính toán đều > 0,25. Câu tính toán và câu nhiều đáp án không áp dụng (điểm có thể thấp dù vẫn trong sách).
+OOS_SCORE = 0.1
+OOS_MAX_CONF = 0.3
 MAX_FIGS = 2               # tối đa chunk hình trong top K
 PARENT_MAX_WORDS = 1500    # chunk cha ≤ ngưỡng này thì mở rộng cả chunk cha
 CONTEXT_WORD_BUDGET = 3500 # tổng số từ tối đa của ngữ cảnh đưa cho model

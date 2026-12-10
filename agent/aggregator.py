@@ -18,10 +18,11 @@ BRANCH_FUNCS = {"lookup": branches.lookup, "calc": branches.calc, "judge": branc
 
 
 def choose_branch(qtype: str, is_calc: bool) -> str:
-    if is_calc:
-        return "calc"
+    # câu nhiều đáp án luôn chấm từng phương án, kể cả khi có số liệu: nhánh tính chỉ trả được một giá trị
     if qtype == "multi":
         return "judge"
+    if is_calc:
+        return "calc"
     return "lookup"   # single và tf (tf là câu một đáp án với phương án Đúng/Sai)
 
 

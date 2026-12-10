@@ -14,7 +14,7 @@ from __future__ import annotations
 import time
 from functools import lru_cache
 
-from agent import aggregator, data, indexes, parser, retrieval
+from agent import aggregator, config, data, indexes, parser, retrieval
 from agent.retrieval import get_retriever
 
 TF_OPTIONS = {"A": "Đúng", "B": "Sai"}
@@ -36,6 +36,13 @@ def normalize_item(item) -> dict:
     else:
         p = parser.parse(raw)
         stem, options, qtype, is_calc = p["stem"], p["options"], p["type"], p["is_calc"]
+    # chống prompt injection: bỏ trích đoạn giả trong đề và lời dặn gửi AI trong phương án trước khi tới model
+    clean_stem = parser.sanitize_stem(stem)
+    clean_opts = {k: parser.sanitize_option(v) for k, v in options.items()}
+    if clean_stem != stem or clean_opts != options:
+        stem, options = clean_stem, clean_opts
+        qtype = parser.classify_type(stem, options)
+        is_calc = parser.is_calc(stem, options)
     if q.get("type") in ("single", "multi", "tf"):
         qtype = q["type"]
     if qtype == "tf" and len(options) < 2:
@@ -106,7 +113,7 @@ def answer(item, *, main_cfg: dict | None = None, excluded_options=None) -> dict
                 "branch": None, "excluded_options": [], "evidence": "", "citations": [],
                 "elapsed": time.time() - t0, "error": "không tách được phương án"}
     try:
-        ret = get_retriever().retrieve(q["stem"], q["options"], q["is_calc"])
+        ret = get_retriever().retrieve(q["stem"], q["options"], q["is_calc"], per_option=q["type"] == "multi")
     except Exception as e:  # noqa: BLE001 – không để một câu làm hỏng cả lượt chạy
         try:
             ret = _bm25_fallback_retrieve(q["stem"], q["options"], q["is_calc"], e)
@@ -120,16 +127,21 @@ def answer(item, *, main_cfg: dict | None = None, excluded_options=None) -> dict
         active_opts, applied = aggregator._filter_options(q["options"], excl)
         r = {"answer": aggregator.heuristic(active_opts, ret.get("context", "")), "confidence": 0.0,
              "source": "heuristic", "branch": None, "excluded_options": applied, "errors": [repr(e)]}
+    ts = ret.get("top_score")
+    oos = ts is not None and ts < config.OOS_SCORE and not q["is_calc"] and q["type"] != "multi"
+    if oos:   # đề không khớp nội dung nào của giáo trình: không tự tin, không trích đoạn làm bằng chứng
+        r = dict(r, confidence=min(r.get("confidence", 0.0), config.OOS_MAX_CONF))
     return {
         **out,
+        "out_of_scope": oos,
         "answer": r["answer"],
         "answer_text": [q["options"][k] for k in r["answer"] if k in q["options"]],
         "confidence": r["confidence"],
         "source": r["source"],
         "branch": r["branch"],
         "excluded_options": r.get("excluded_options", []),
-        "evidence": _extract_evidence(r),
-        "citations": _build_citations(ret.get("context_ids", [])),
+        "evidence": "" if oos else _extract_evidence(r),
+        "citations": [] if oos else _build_citations(ret.get("context_ids", [])),
         "context_ids": ret.get("context_ids", []),
         "t_retrieval": round(t_ret, 2),
         "elapsed": round(time.time() - t0, 2),

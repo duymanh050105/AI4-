@@ -12,14 +12,20 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
 
-from agent import branches, config
+from agent import branches, config, parser
 
 BRANCH_FUNCS = {"lookup": branches.lookup, "calc": branches.calc, "judge": branches.judge}
 
 
-def choose_branch(qtype: str, is_calc: bool) -> str:
+def judge_single(qtype: str, is_calc: bool, stem: str | None) -> bool:
+    """Câu một đáp án hỏi phát biểu SAI / KHÔNG đúng / ngoại trừ: chấm từng phương án rồi chọn 1 phương án sai,
+    phần đảo do mã làm. Hỏi thẳng model "phương án nào không đúng" thì model 4B hay chọn nhầm phát biểu đúng."""
+    return qtype == "single" and not is_calc and bool(stem) and parser.is_negated(stem)
+
+
+def choose_branch(qtype: str, is_calc: bool, stem: str | None = None) -> str:
     # câu nhiều đáp án luôn chấm từng phương án, kể cả khi có số liệu: nhánh tính chỉ trả được một giá trị
-    if qtype == "multi":
+    if qtype == "multi" or judge_single(qtype, is_calc, stem):
         return "judge"
     if is_calc:
         return "calc"
@@ -56,28 +62,51 @@ def _ok(fut) -> dict | None:
     return r if r.get("answer") else None
 
 
+TF_CALC_TRUST = 0.8   # nhánh tính chỉ thắng nhánh tra cứu khi ≥ 4/5 mẫu tính ra cùng kết luận
+
+
+def _tf_arbitrate(calc: dict | None, lk: dict | None) -> dict | None:
+    """Trọng tài câu đúng/sai có số: hai nhánh đồng ý → giữ; khác nhau → nhánh tính chỉ thắng khi nó thật sự
+    so được kết quả tính với phát biểu (tf_compare) và các mẫu đồng thuận cao; ngược lại theo nhánh tra cứu."""
+    if calc is None or lk is None:
+        return calc or (dict(lk, arbitrated="lookup_only") if lk else None)
+    if calc["answer"] == lk["answer"]:
+        return dict(calc, arbitrated="agree", lookup=lk)
+    if calc.get("tf_compare") and calc.get("confidence", 0.0) >= TF_CALC_TRUST:
+        return dict(calc, arbitrated="calc", lookup=lk)
+    return dict(lk, arbitrated="lookup", calc=calc)
+
+
 def solve(stem: str, options: dict[str, str], retrieval: dict, *, qtype: str = "single", is_calc: bool = False,
           t_start: float | None = None, main_cfg: dict | None = None, branch: str | None = None,
           excluded_options=None) -> dict:
     """Trả về {answer, confidence, source (main|fallback|heuristic), branch, main, fallback, errors, elapsed, excluded_options}."""
     t_start = t_start or time.time()
-    branch = branch or choose_branch(qtype, is_calc)
+    branch = branch or choose_branch(qtype, is_calc, stem)
     fn = BRANCH_FUNCS[branch]
-    multi = branch == "judge"
+    multi = branch == "judge" and qtype == "multi"
     main_cfg = dict(main_cfg or config.MAIN[branch])
-    extra = {"multi": False} if branch == "lookup" else {}
+    extra = ({"multi": False} if branch == "lookup" else
+             {"count": 1} if branch == "judge" and qtype != "multi" else {})
     active_options, applied_excluded = _filter_options(options, excluded_options)
 
     def left(limit):
         return max(1.0, t_start + limit - time.time())
 
-    ex = ThreadPoolExecutor(2)
+    # câu đúng/sai có số liệu: số trong phát biểu có thể là giả thiết để tính HOẶC chính là dữ kiện cần tra
+    # (vd "tối đa 126 trạm", "1500 kbit/s thì 200 m" là số liệu bảng). Chạy thêm nhánh tra cứu song song rồi trọng tài.
+    tf_cross = qtype == "tf" and branch == "calc"
+    ex = ThreadPoolExecutor(3 if tf_cross else 2)
     f_fb = ex.submit(fn, stem, active_options, retrieval, thinking=False, n=1, seed=0,
                      timeout=left(config.HARD_LIMIT_S), **extra)
     f_main = ex.submit(fn, stem, active_options, retrieval, seed=1, timeout=left(config.WATCHDOG_S),
                        **main_cfg, **extra)
-    wait([f_main], timeout=left(config.WATCHDOG_S))
+    f_lk = (ex.submit(branches.lookup, stem, active_options, retrieval, seed=1, timeout=left(config.WATCHDOG_S),
+                      multi=False, **config.MAIN["lookup"]) if tf_cross else None)
+    wait([f_main] + ([f_lk] if f_lk else []), timeout=left(config.WATCHDOG_S))
     main = _ok(f_main)
+    if tf_cross:
+        main = _tf_arbitrate(main, _ok(f_lk))
     errors = [repr(f.exception()) for f in (f_main, f_fb) if f.done() and f.exception() is not None]
 
     if main is not None:

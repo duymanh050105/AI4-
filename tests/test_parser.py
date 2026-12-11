@@ -80,18 +80,19 @@ CASES = [
      "Chọn các phương án đúng về CAN-Bus:\nA. Dùng nhồi bit\nB. Dùng CSMA/CD\nC. Dùng CSMA/CA\nD. Dùng CRC",
      "Chọn các phương án đúng về CAN-Bus:",
      {"A": "Dùng nhồi bit", "B": "Dùng CSMA/CD", "C": "Dùng CSMA/CA", "D": "Dùng CRC"}, "multi", False),
-    ("nhiều đáp án: những phát biểu",
+    # văn phong số nhiều KHÔNG có chú thích nhiều đáp án: coi là câu một đáp án (đề thi ghi chú thích cho câu nhiều đáp án)
+    ("số nhiều không chú thích: những phát biểu",
      "Những phát biểu nào sau đây là đúng?\nA. RS-232 là truyền dẫn đơn cực\nB. RS-485 là vi sai\nC. RS-422 là đơn cực",
      "Những phát biểu nào sau đây là đúng?",
-     {"A": "RS-232 là truyền dẫn đơn cực", "B": "RS-485 là vi sai", "C": "RS-422 là đơn cực"}, "multi", False),
+     {"A": "RS-232 là truyền dẫn đơn cực", "B": "RS-485 là vi sai", "C": "RS-422 là đơn cực"}, "single", False),
     ("nhiều đáp án: có thể chọn nhiều",
      "Các hệ thống nào dùng cáp xoắn đôi? (có thể chọn nhiều đáp án)\nA. PROFIBUS-DP\nB. AS-i\nC. Cáp quang\nD. CAN",
      "Các hệ thống nào dùng cáp xoắn đôi? (có thể chọn nhiều đáp án)",
      {"A": "PROFIBUS-DP", "B": "AS-i", "C": "Cáp quang", "D": "CAN"}, "multi", False),
-    ("nhiều đáp án: những ... nào ở đầu đề",
+    ("số nhiều không chú thích: những ... nào ở đầu đề",
      "Những cấu hình nào được xếp vào kiểu cấu trúc đường thẳng?\nA. Daisy-chain\nB. Trunk-line/drop-line\nC. Hình sao",
      "Những cấu hình nào được xếp vào kiểu cấu trúc đường thẳng?",
-     {"A": "Daisy-chain", "B": "Trunk-line/drop-line", "C": "Hình sao"}, "multi", False),
+     {"A": "Daisy-chain", "B": "Trunk-line/drop-line", "C": "Hình sao"}, "single", False),
     ("số ít ... nào vẫn là một đáp án",
      "Cấu hình nào không thuộc cấu trúc bus?\nA. Daisy-chain\nB. Mạch vòng tích cực\nC. Trunk-line",
      "Cấu hình nào không thuộc cấu trúc bus?",
@@ -223,3 +224,89 @@ def test_sanitize_stem_drops_fake_chunk():
 def test_sanitize_stem_keeps_normal_question():
     s = "Khe thời gian (512 thời gian bit) của Ethernet 10 Mbit/s là bao nhiêu?"
     assert parser.sanitize_stem(s) == s
+
+
+@pytest.mark.parametrize("stem", [
+    "Trong các phát biểu sau, phát biểu nào là đúng?",
+    "Trong các phát biểu sau đây về CAN, phát biểu nào sai?",
+    "Những đặc điểm nào sau đây là của RS-485?",
+    "Câu hỏi trắc nghiệm nhiều lựa chọn: Tốc độ tối đa của PROFIBUS-DP là bao nhiêu?",
+    "Multiple choice: Which topology uses a central hub?",
+    "Chọn câu trả lời đúng nhất: Bus trường là gì?",
+])
+def test_single_answer_phrasing_not_multi(stem):
+    # văn phong số nhiều / "trắc nghiệm nhiều lựa chọn" không phải chú thích nhiều đáp án
+    assert parser.classify_type(stem, {"A": "a", "B": "b", "C": "c", "D": "d"}) == "single"
+
+
+@pytest.mark.parametrize("stem", [
+    "Những phương pháp nào sau đây phát hiện được mọi lỗi 2 bit sai?",
+    "Những đặc điểm nào sau đây đúng với trạm không phải trạm chủ?",
+    "Những phép tính nào cần phép trừ modulo 2?",
+    "Các phát biểu nào đúng về bức điện bị sai lỗi trong CAN?",
+])
+def test_content_words_are_not_negation(stem):
+    assert parser.is_negated(stem) is False
+
+
+@pytest.mark.parametrize("stem", ["Một mạng có hai phương án dự phòng. (Chọn nhiều đáp án)",
+                                  "Lưu ý: câu này có từ hai đáp án đúng trở lên."])
+def test_multi_count_ignores_content_and_lower_bound(stem):
+    assert parser.multi_count(stem) is None
+
+
+@pytest.mark.parametrize("raw,typ", [
+    ("Câu 1. (Chọn 1 đáp án) Những hệ thống nào sau đây là bus trường?\nA. a\nB. b\nC. c\nD. d", "single"),
+    ("Câu 2. (Chọn nhiều đáp án) Những hệ thống nào sau đây là bus trường?\nA. a\nB. b\nC. c\nD. d", "multi"),
+    ("Câu 9. (Đúng/sai) Mạng công nghiệp dùng truyền bit nối tiếp.\nA. Đúng          B. Sai", "tf"),
+])
+def test_btc_sample_tags(raw, typ):
+    # định dạng đề mẫu của BTC: mỗi câu có nhãn loại câu
+    p = parse(raw)
+    assert p["type"] == typ
+    assert parser.multi_count(p["stem"]) is None
+
+
+def test_numeric_option_with_explanation():
+    # đề mẫu BTC: phương án số kèm giải thích trong ngoặc vẫn là bài tính
+    opts = {"A": "1,5 (nghĩa là TS = 3 μs và TB = 2 μs)", "B": "0,5 (nghĩa là TS = 1 μs và TB = 2 μs)",
+            "C": "3,0 (nghĩa là TS = 6 μs và TB = 2 μs)", "D": "0,15 (nghĩa là TS = 0,3 μs và TB = 2 μs)"}
+    stem = ("Cáp có chiều dài l = 600 m, tốc độ truyền bit v = 500 kbit/s. Tỷ số giữa thời gian lan truyền TS "
+            "và chu kỳ bit TB bằng bao nhiêu?")
+    assert parser.is_calc(stem, opts)
+    assert not parser.is_calc("Chuẩn nào dùng cho Ethernet?", {"A": "IEEE 802.3 (Ethernet)", "B": "IEEE 802.4 (Token Bus)",
+                                                             "C": "IEEE 802.5", "D": "IEEE 802.11"})
+
+
+@pytest.mark.parametrize("stem,want", [
+    ("Những phát biểu nào sau đây là SAI?", "Những phát biểu nào sau đây là đúng?"),
+    ("Phát biểu nào KHÔNG đúng theo giáo trình?", "Phát biểu nào đúng theo giáo trình?"),
+    ("Đâu KHÔNG phải là đặc điểm của Ethernet?", "Đâu là đặc điểm của Ethernet?"),
+    ("Cấu hình nào sau đây KHÔNG thuộc các kiểu cấu hình trong cấu trúc bus?",
+     "Cấu hình nào sau đây thuộc các kiểu cấu hình trong cấu trúc bus?"),
+    ("Những phát biểu nào sau đây về CSMA/CA là sai?", "Những phát biểu nào sau đây về CSMA/CA là đúng?"),
+    ("Những phát biểu nào sau đây về PROFIBUS-DP không đúng?", "Những phát biểu nào sau đây về PROFIBUS-DP đúng?"),
+    ("Trong các phát biểu sau, phát biểu nào không chính xác?", "Trong các phát biểu sau, phát biểu nào đúng?"),
+    ("Các nhận định sau đều chính xác, ngoại trừ:", "Các nhận định sau:"),
+    ("Ethernet có các đặc điểm sau, ngoại trừ:", "Ethernet có các đặc điểm sau:"),
+    # từ "sai" là nội dung, đề không phủ định: không viết lại
+    ("Phát biểu nào sau đây đúng về sai số truyền dẫn?", None),
+    ("Những phương pháp nào sau đây phát hiện được mọi lỗi 2 bit sai?", None),
+])
+def test_positive_stem(stem, want):
+    got = parser.positive_stem(stem)
+    assert got == want
+    if got is not None:
+        assert not parser.is_negated(got)
+
+
+def test_drop_count_hides_number_of_false_options():
+    s = parser.drop_count("Những phát biểu nào sau đây về RS-422 là đúng? (Chọn 2 phương án)")
+    assert s == "Những phát biểu nào sau đây về RS-422 là đúng? (Chọn nhiều đáp án)"
+    assert parser.multi_count(s) is None
+    assert parser.drop_count("Câu này có từ hai đáp án đúng trở lên.") == "Câu này có từ hai đáp án đúng trở lên."
+
+
+def test_drop_count_removes_single_annotation():
+    s = parser.drop_count("Câu 17. (Chọn 1 đáp án) Về mô hình OSI cho bus trường, phát biểu nào sau đây đúng?")
+    assert s == "Câu 17. Về mô hình OSI cho bus trường, phát biểu nào sau đây đúng?"

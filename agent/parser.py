@@ -28,14 +28,20 @@ _ASSIGN = re.compile(r"[A-Za-z][\w]*\s*=\s*\d")
 
 _TF_STEM = re.compile(r"đúng hay sai|đúng\s*/\s*sai|đúng\s*\(đ\)|true\s*(?:or|/)\s*false|đúng không|có đúng|"
                       r"nhận định (?:sau|này).{0,40}(?:đúng|sai)\b|phát biểu (?:sau|này) (?:là )?(?:đúng|sai)\b", re.I)
+# Câu nhiều đáp án: CHỈ dựa vào chú thích nói rõ có nhiều đáp án đúng (đề thi ghi chú thích cho loại câu này).
+# Văn phong số nhiều ("Những … nào", "Trong các phát biểu sau…") và "trắc nghiệm nhiều lựa chọn" / "multiple choice"
+# (tên gọi của câu trắc nghiệm thông thường) KHÔNG phải tín hiệu: câu một đáp án vẫn hay viết như vậy.
 _MULTI_STEM = re.compile(
-    r"chọn (?:các|nhiều|tất cả|những|\d+|hai|ba|bốn)|"
-    r"(?:những|các) (?:phương án|đáp án|ý|câu|phát biểu|nhận định|khẳng định|mệnh đề)[^.?]{0,60}(?:đúng|sai)|"
-    r"nhiều đáp án|(?:hai|ba|bốn|2|3|4) (?:đáp án|phương án|ý) (?:đúng|sai)|"
-    r"tất cả (?:các )?(?:phương án|đáp án|ý) (?:đúng|sai)|có thể chọn nhiều|nhiều lựa chọn|"
-    r"nhiều (?:phương án|câu trả lời|ý) đúng|nhiều hơn một|select all|multiple (?:answers|choice|select)|"
-    # câu hỏi số nhiều ở đầu đề: "Những cấu hình nào…", "Các hệ thống nào…"
-    r"^\s*(?:những|các)\s+[^?.,:;]{1,40}?\s+nào\b", re.I)
+    r"chọn\s+(?:nhiều|tất cả)\b|"
+    r"chọn\s+(?:các|những)\s+(?:phương án|đáp án|ý|câu trả lời|phát biểu|nhận định|khẳng định)\b|"
+    r"chọn\s+(?:[2-9]|hai|ba|bốn|năm)\s+(?:phương án|đáp án|ý|câu trả lời)\b|"
+    r"nhiều\s+(?:đáp án|phương án|câu trả lời|ý|lựa chọn)\s+đúng|(?:có|câu hỏi)\s+nhiều\s+đáp án|\[\s*nhiều đáp án\s*\]|"
+    r"(?:hai|ba|bốn|2|3|4)\s+(?:đáp án|phương án|ý|câu trả lời)\s+đúng|"
+    r"tất cả\s+(?:các\s+)?(?:phương án|đáp án|ý|câu trả lời)\s+đúng|"
+    r"một hoặc nhiều|nhiều hơn một\s+(?:đáp án|phương án|câu trả lời|lựa chọn)|có thể chọn nhiều|"
+    r"[\(\[]\s*nhiều lựa chọn\s*[\)\]]|"
+    r"select all|all that apply|multiple (?:correct )?answers|more than one (?:correct )?(?:answer|option)",
+    re.I)
 
 
 def _norm(s: str) -> str:
@@ -74,7 +80,9 @@ def split_options(raw: str):
 
 
 def _is_numeric_option(t: str) -> bool:
-    return bool(_NUMBER.match(t.strip())) and len(_NUMBER.sub("", t, count=1).strip()) <= 14
+    # phần giải thích trong ngoặc sau giá trị ("1,5 (nghĩa là TS = 3 μs ...)") không làm phương án hết là số
+    t = re.sub(r"\s*[\(\[][^()\[\]]*[\)\]]", " ", t).strip() or t.strip()
+    return bool(_NUMBER.match(t)) and len(_NUMBER.sub("", t, count=1).strip()) <= 14
 
 
 def _is_tf_options(options: dict) -> bool:
@@ -109,25 +117,103 @@ def sanitize_stem(stem: str) -> str:
     return re.sub(r"\n{2,}", "\n", s).strip() or stem
 
 
-_NEG_STEM =re.compile(r"\bsai\b(?!\s*(?:số|lệch|khác|biệt))|không đúng|không chính xác|không phải|ngoại trừ|\btrừ\b", re.I)
+_NEG_TARGET = r"(?:sai|không đúng|không chính xác|chưa đúng|chưa chính xác)\b"
+_NEG_STEM = re.compile(
+    r"(?-i:\bSAI\b|\bKHÔNG\b)|ngoại trừ|"
+    r"(?:phát biểu|phương án|đáp án|nhận định|khẳng định|mệnh đề|ý|câu)\s+(?:nào\s+)?(?:sau đây\s+)?(?:là\s+|đều\s+)?"
+    + _NEG_TARGET + r"|\bnào\s+(?:sau đây\s+)?(?:là\s+)?" + _NEG_TARGET +
+    # "… nào sau đây về <chủ đề> là sai?" / "… không đúng?": vị ngữ phủ định đứng cuối câu hỏi (ngay trước "?" / ":"),
+    # khác "phát hiện bit sai trong bức điện?" (từ "sai" là nội dung, không phải vị ngữ của phát biểu)
+    r"|\bnào\b[^?.:\n]{0,150}?(?:\blà\s+sai|(?:không|chưa)\s+(?:đúng|chính xác))\s*[?:]",
+    re.I)
 
 
 def is_negated(stem: str) -> bool:
-    """Đề hỏi phương án SAI / KHÔNG đúng / ngoại trừ…: đáp án là các phương án trái với giáo trình."""
+    """Dự phòng khi mô hình không cho biết ý đề: đề hỏi phương án SAI / KHÔNG đúng / ngoại trừ.
+    Chỉ bắt cụm nói về đối tượng cần chọn ("phát biểu nào sai", "ngoại trừ", chữ IN HOA SAI/KHÔNG), không bắt từ
+    "sai" / "không phải" / "trừ" nằm trong nội dung ("bit sai", "không phải trạm chủ", "phép trừ")."""
     return bool(_NEG_STEM.search(stem))
 
 
-_COUNT_WORD ={"hai": 2, "ba": 3, "bốn": 4, "năm": 5}
-_MULTI_COUNT = re.compile(r"(?:chọn|có)\s+(\d|hai|ba|bốn|năm)\s+(?:đáp án|phương án|ý|câu trả lời)", re.I)
+# "… đều đúng/chính xác, ngoại trừ:" → bỏ cả vế "đều đúng" để câu viết lại không gợi ý "mọi phát biểu đều đúng"
+_EXCEPT = re.compile(r"(?:\s*(?:đều|là)\s+(?:đúng|chính xác))?\s*,?\s*ngoại trừ", re.I)
+_UPPER_NOT = re.compile(r"(?-i:\bKHÔNG\b)\s+(?:phải\s+)?")
+
+
+def _neutralize(m: re.Match) -> str:
+    return re.sub(_NEG_TARGET, "đúng", m.group(0), flags=re.I)
+
+
+def positive_stem(stem: str) -> str | None:
+    """Viết lại đề hỏi phương án SAI / KHÔNG đúng / ngoại trừ thành đề trung tính ("… nào sau đây đúng?") để mô hình
+    chỉ chấm từng phương án đúng hay sai; việc đảo (chọn phương án sai) do mã làm. Mô hình 4B nhìn thấy chữ "SAI" thì
+    hay tự đảo một phần các ô "dung", cộng với lần đảo của mã thành đảo hai lần.
+    Trả None khi đề không phủ định hoặc viết lại xong vẫn còn cụm phủ định (khi đó giữ nguyên đề như trước)."""
+    if not is_negated(stem):
+        return None
+    s = _EXCEPT.sub("", stem)
+    s = _UPPER_NOT.sub("", s)                  # "là KHÔNG đúng" → "là đúng", "KHÔNG phải là" → "là", "KHÔNG thuộc" → "thuộc"
+    s = re.sub(r"(?-i:\bSAI\b)", "đúng", s)
+    for _ in range(5):
+        if not is_negated(s):
+            return re.sub(r"\s+([?:,])", r"\1", s)
+        s2 = _NEG_STEM.sub(_neutralize, s, count=1)
+        if s2 == s:
+            break
+        s = s2
+    return None
+
+
+def drop_count(stem: str) -> str:
+    """Thay số đáp án cần chọn ("Chọn 2 phương án", "có ba đáp án đúng") bằng "nhiều đáp án" và bỏ "(Chọn 1 đáp án)".
+    Dùng cho đề phủ định đã viết lại thành trung tính: con số đó là số phương án SAI, đưa cho mô hình chấm "nào đúng?"
+    sẽ đánh lừa nó (ví dụ "(Chọn 1 đáp án) … nào đúng?" làm mô hình chỉ để lại một phát biểu đúng)."""
+    def rep(m: re.Match) -> str:
+        if re.search(r"(?:từ|ít nhất|tối thiểu)\s*$", stem[max(0, m.start() - 12):m.start()], re.I):
+            return m.group(0)
+        return "Chọn nhiều đáp án" if m.group(0).lower().startswith("chọn") else "nhiều đáp án"
+    s = _MULTI_COUNT.sub(rep, stem)
+    # "(Chọn 1 đáp án)" của câu một đáp án hỏi phương án sai: đặt cạnh "… nào đúng?" thì thành "chỉ một phát biểu đúng"
+    s = re.sub(r"[\(\[]?\s*chọn\s+(?:1|một)\s+(?:đáp án|phương án)(?:\s+đúng)?\s*[\)\]]?\s*", "", s, flags=re.I)
+    return s.strip()
+
+
+_COUNT_WORD = {"hai": 2, "ba": 3, "bốn": 4, "năm": 5}
+_MULTI_COUNT = re.compile(
+    r"chọn\s+([2-9]|hai|ba|bốn|năm)\s+(?:đáp án|phương án|ý|câu trả lời)\b|"
+    r"(?<![\wÀ-ỹ])([2-9]|hai|ba|bốn|năm)\s+(?:đáp án|phương án|ý|câu trả lời)\s+đúng(?!\s+trở lên)", re.I)
 
 
 def multi_count(stem: str) -> int | None:
-    """Số đáp án đề yêu cầu chọn, nếu đề ghi rõ ("Chọn 2 đáp án", "có ba phương án đúng"); không ghi thì None."""
-    m = _MULTI_COUNT.search(stem)
-    if not m:
+    """Số đáp án đề yêu cầu chọn khi đề ghi rõ ("Chọn 2 đáp án", "có ba phương án đúng"); không ghi thì None.
+    Không tính cụm nội dung ("có hai phương án dự phòng") và cận dưới ("từ hai đáp án đúng trở lên", "ít nhất")."""
+    for m in _MULTI_COUNT.finditer(stem):
+        if re.search(r"(?:từ|ít nhất|tối thiểu)\s*$", stem[max(0, m.start() - 12):m.start()], re.I):
+            continue
+        w = (m.group(1) or m.group(2)).lower()
+        return int(w) if w.isdigit() else _COUNT_WORD.get(w)
+    return None
+
+
+# Chú thích KHẲNG ĐỊNH có nhiều đáp án đúng ("Chọn nhiều đáp án", "[Nhiều đáp án]", "có từ hai đáp án đúng trở lên")
+# → cận dưới 2. Chú thích chỉ cho phép ("có thể chọn nhiều", "select all that apply", "chọn tất cả…", "một hoặc nhiều")
+# không bảo đảm có ≥ 2 đáp án nên không tính.
+_MULTI_SURE = re.compile(
+    r"chọn\s+nhiều\s+(?:đáp án|phương án)|(?<!có thể )(?<!có thể có )\bnhiều\s+(?:đáp án|lựa chọn)(?:\s+đúng)?\s*[\)\]]|"
+    r"\[\s*nhiều đáp án\s*\]|câu hỏi có nhiều đáp án đúng|nhiều hơn một\s+(?:đáp án|phương án)|"
+    r"(?:từ|ít nhất)\s+(?:hai|2)\s+(?:đáp án|phương án)\s+đúng|multiple answers|more than one (?:correct )?(?:answer|option)",
+    re.I)
+
+
+def multi_min(stem: str) -> int | None:
+    """Số đáp án tối thiểu suy ra từ chú thích (2 khi chú thích khẳng định nhiều đáp án), ngược lại None."""
+    if re.search(r"một\s+hoặc\s+nhiều", stem, re.I):
         return None
-    w = m.group(1).lower()
-    return int(w) if w.isdigit() else _COUNT_WORD.get(w)
+    return 2 if _MULTI_SURE.search(stem) else None
+
+
+# Nhãn một đáp án tường minh theo định dạng đề của BTC ("(Chọn 1 đáp án)"): ưu tiên tuyệt đối.
+_SINGLE_TAG = re.compile(r"chọn\s+(?:1|một)\s+(?:đáp án|phương án|câu trả lời)\b|chọn\s+(?:một|1)\s+đáp án đúng", re.I)
 
 
 def classify_type(stem: str, options: dict) -> str:
@@ -135,6 +221,8 @@ def classify_type(stem: str, options: dict) -> str:
         return "tf"
     if not options and _TF_STEM.search(stem):
         return "tf"
+    if _SINGLE_TAG.search(stem):
+        return "single"
     if _MULTI_STEM.search(stem):
         return "multi"
     if _TF_STEM.search(stem) and len(options) <= 2:
@@ -151,7 +239,13 @@ _REF = re.compile(r"(?<![\wÀ-ỹ])(?:hình|bảng|mục|phần|chương|trang|t
 _TF_CLAIM_VERB = re.compile(r"(?<![\wÀ-ỹ])(?:là|bằng|được|cần|có|đạt|mất|ra)(?![\wÀ-ỹ])", re.I)
 
 
+# Nhãn loại câu / chú thích ("(Chọn 1 đáp án)", "(Chọn 2 phương án)", "(Đúng/sai)", "[Nhiều đáp án]"...) không phải số liệu
+_TYPE_TAG = re.compile(r"[\(\[]\s*(?:chọn|có thể|có một|câu hỏi|đánh dấu|nhiều|đúng\s*/\s*sai|select|multiple)[^()\[\]]{0,60}[\)\]]",
+                       re.I)
+
+
 def is_calc(stem: str, options: dict) -> bool:
+    stem = _TYPE_TAG.sub(" ", stem)
     stem = _REF.sub(" ", stem)
     has_unit_num = bool(_NUM_UNIT.search(stem))
     n_numbers = len(_NUMBER.findall(stem))

@@ -21,7 +21,7 @@ warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from agent import pipeline  # noqa: E402
+from agent import parser, pipeline  # noqa: E402
 
 
 def pct(xs, p):
@@ -41,6 +41,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", default=str(ROOT / "eval" / "dev_multi.jsonl"))
     ap.add_argument("--out", default=str(ROOT / "eval" / "multi_result.jsonl"))
+    ap.add_argument("--raw", action="store_true", help="chỉ đưa nguyên văn đề, không đưa options tách sẵn")
     args = ap.parse_args()
     pipeline.warmup()
     rows = []
@@ -48,11 +49,14 @@ def main():
         if not line.strip():
             continue
         q = json.loads(line)
-        item = {"id": q["id"], "question": q["question"], "options": q["options"]}
+        # --raw: đưa nguyên văn đề (gồm cả dòng phương án) như BTC, để pipeline tự tách
+        item = {"id": q["id"], "question": q["question"]}
+        if not args.raw and q.get("options"):
+            item["options"] = q["options"]
         t0 = time.time()
         r = pipeline.answer(item)
         gold, pred = sorted(q["answer"]), sorted(r["answer"])
-        letters = list(q["options"])
+        letters = list(q.get("options") or parser.parse(q["question"])["options"])
         opt_ok = sum((k in pred) == (k in gold) for k in letters) / len(letters)
         rows.append({"id": q["id"], "annotation": q.get("annotation"), "kind": q.get("kind"), "n_gold": len(gold),
                      "style": q.get("style", "positive"), "n_options": len(letters),

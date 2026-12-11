@@ -30,7 +30,12 @@ def normalize_item(item) -> dict:
         opts = {parser.LETTERS[i]: str(v).strip() for i, v in enumerate(opts)}
     if opts:
         p = parser.parse(raw)          # để lấy type/is_calc; đề đã tách sẵn phương án
-        stem, options = (p["stem"] if not p["options"] else raw), {k.upper(): v for k, v in opts.items()}
+        options = {k.upper(): str(v).strip() for k, v in opts.items()}
+        # đề thô có thể chép lại cả phương án: chỉ cắt khi phương án tách được khớp phương án đã cho,
+        # ngược lại coi chuỗi "A. …" trong đề là nội dung (tách nhầm) và giữ nguyên đề
+        same = (p["options"] and set(p["options"]) == set(options)
+                and all(parser._norm(p["options"][k]) == parser._norm(options[k]) for k in options))
+        stem = p["stem"] if (not p["options"] or same) else raw
         qtype = parser.classify_type(stem, options)
         is_calc = parser.is_calc(stem, options)
     else:
@@ -113,7 +118,7 @@ def answer(item, *, main_cfg: dict | None = None, excluded_options=None) -> dict
                 "branch": None, "excluded_options": [], "evidence": "", "citations": [],
                 "elapsed": time.time() - t0, "error": "không tách được phương án"}
     try:
-        ret = get_retriever().retrieve(q["stem"], q["options"], q["is_calc"], per_option=q["type"] == "multi")
+        ret = get_retriever().retrieve(q["stem"], q["options"], q["is_calc"], per_option=aggregator.choose_branch(q["type"], q["is_calc"], q["stem"]) == "judge")
     except Exception as e:  # noqa: BLE001 – không để một câu làm hỏng cả lượt chạy
         try:
             ret = _bm25_fallback_retrieve(q["stem"], q["options"], q["is_calc"], e)

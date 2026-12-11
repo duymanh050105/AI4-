@@ -270,9 +270,15 @@ def claim_text(stem: str) -> str | None:
     """Phần phát biểu nêu giá trị được khẳng định (sau động từ khẳng định cuối cùng), nếu có số hoặc dãy bit."""
     ms = list(_CLAIM_VERB.finditer(stem))
     seg = stem[ms[-1].end():] if ms else stem
-    if re.search(r"[01]{2,}", seg.replace(" ", "")) or units.quantities(seg):
+    if re.search(r"[01]{2,}", seg.replace(" ", "")):
         return seg
-    return None
+    # khoảng giá trị ("0-125", "từ 0 đến 63") hay nhiều giá trị: một kết quả tính đơn lẻ không kiểm được cả phát biểu
+    if _RANGE.search(seg) or len(units.quantities(seg)) > 1:
+        return None
+    return seg if units.quantities(seg) else None
+
+
+_RANGE = re.compile(r"\d\s*[-–—]\s*\d|\btừ\s+\S*\d\S*\s+(?:đến|tới)\s+\S*\d", re.I)
 
 
 def tf_question(stem: str) -> str | None:
@@ -416,25 +422,41 @@ def judge_schema(letters: list[str]) -> dict:
     item = {"type": "object",
             "properties": {"bang_chung": {"type": "string", "maxLength": 250}, "dung": {"type": "boolean"}},
             "required": ["bang_chung", "dung"], "additionalProperties": False}
-    return {"type": "object", "properties": {k: item for k in letters}, "required": letters,
-            "additionalProperties": False}
+    props = {"de_hoi": {"type": "string", "enum": ["phat_bieu_dung", "phat_bieu_sai"]}, **{k: item for k in letters}}
+    return {"type": "object", "properties": props, "required": ["de_hoi", *letters], "additionalProperties": False}
 
 
 def judge(stem: str, options: dict[str, str], retrieval: dict, *, thinking: bool = False, n: int = 1,
-          max_tokens: int | None = None, seed: int | None = None, timeout: float | None = None) -> dict:
+          max_tokens: int | None = None, seed: int | None = None, timeout: float | None = None,
+          count: int | None = None) -> dict:
     """Nhánh nhiều đáp án: chấm đúng/sai từng phương án, bỏ phiếu theo từng phương án.
     Trả về {answer, confidence, agreement, judgements, samples, latency}."""
     letters = list(options)
-    neg = parser.is_negated(stem)   # mô hình chỉ chấm đúng/sai của từng phát biểu; việc đảo do mã làm
+    want = count or parser.multi_count(stem)
+    # Đề hỏi phương án SAI: mô hình chỉ thấy đề đã viết lại thành trung tính ("… nào đúng?") và chấm đúng/sai từng
+    # phương án; mã đảo sau. Số đáp án cần chọn ("Chọn 2 phương án") là số phương án SAI nên không đưa cho mô hình.
+    shown = parser.positive_stem(stem)
+    if shown is not None:
+        shown = parser.drop_count(shown)
     msgs = [{"role": "system", "content": prompts.SYSTEM_JUDGE},
-            {"role": "user", "content": prompts.judge_user(retrieval["context"], stem, options, parser.multi_count(stem))}]
+            {"role": "user", "content": prompts.judge_user(retrieval["context"], shown or stem, options,
+                                                           None if shown else want)}]
     if max_tokens is None:
         max_tokens = 2500 if thinking else 900
     r = reasoner.chat(msgs, schema=judge_schema(letters), thinking=thinking, max_tokens=max_tokens, n=n, seed=seed,
                       timeout=timeout)
+    # Ý đề (chọn phát biểu đúng hay sai) do mô hình đọc hiểu, bỏ phiếu đa số giữa các mẫu; từ khóa chỉ là dự phòng.
+    # Mô hình chỉ chấm đúng/sai của từng phát biểu; việc đảo khi đề hỏi phát biểu sai do mã làm.
+    parsed = [ch["parsed"] or {} for ch in r["choices"]]
+    intents = [p.get("de_hoi") for p in parsed if p.get("de_hoi") in ("phat_bieu_dung", "phat_bieu_sai")]
+    n_neg = sum(x == "phat_bieu_sai" for x in intents)
+    # Cụm phủ định tường minh ở vị trí câu hỏi ("ngoại trừ", "… nào là sai?", SAI/KHÔNG in hoa) có độ chính xác cao
+    # (30/30 trên các bộ có nhãn, không báo nhầm) nên luôn thắng; mô hình 4B hay đọc ngược kiểu "đều chính xác,
+    # ngoại trừ". Không có cụm đó thì theo đa số mô hình (bắt được cách hỏi phủ định mà từ khóa bỏ sót).
+    # Đề đã viết lại thành trung tính thì mô hình (đúng ra) trả "phat_bieu_dung": ý đề lấy theo đề gốc.
+    neg = shown is not None or parser.is_negated(stem) or (n_neg * 2 > len(intents) if intents else False)
     samples = []
-    for ch in r["choices"]:
-        p = ch["parsed"] or {}
+    for ch, p in zip(r["choices"], parsed):
         js = {k: bool((p.get(k) or {}).get("dung")) ^ neg for k in letters} if p else {}   # neg: chọn phương án SAI
         samples.append({"judgements": js, "answer": [k for k in letters if js.get(k)],
                         "rescued": ch.get("rescued", False)})
@@ -442,13 +464,18 @@ def judge(stem: str, options: dict[str, str], retrieval: dict, *, thinking: bool
     valid = [s for s in samples if s["judgements"]]
     # tỉ lệ phiếu "đúng" của từng phương án; độ tin cậy = trung bình độ dứt khoát của các phương án
     share = {k: (sum(s["judgements"][k] for s in valid) / len(valid) if valid else 0.0) for k in letters}
-    want = parser.multi_count(stem)
     if valid and want and 1 <= want <= len(letters) and len(answer) != want:
         # đề ghi rõ số đáp án cần chọn: lấy đúng chừng ấy phương án có tỉ lệ phiếu cao nhất
         top = sorted(letters, key=lambda k: -share[k])[:want]
         answer = [k for k in letters if k in top]
         agree = sum(tuple(s["answer"]) == tuple(answer) for s in valid) / len(valid)
+    elif valid and not want and len(answer) < (mn := parser.multi_min(stem) or 0) <= len(letters):
+        # chú thích khẳng định có nhiều đáp án đúng mà phiếu đa số chỉ ra ít hơn: bổ sung phương án nhiều phiếu nhất
+        top = sorted(letters, key=lambda k: (k not in answer, -share[k]))[:mn]
+        answer = [k for k in letters if k in top]
+        agree = sum(tuple(s["answer"]) == tuple(answer) for s in valid) / len(valid)
     decisive = sum(max(v, 1 - v) for v in share.values()) / len(letters) if valid else 0.0
-    return {"answer": answer, "agreement": agree, "judgements": share,
+    return {"answer": answer, "agreement": agree, "judgements": share, "asks_false": neg,
+            "intent_votes": f"{n_neg}/{len(intents)} sai",
             "confidence": round(decisive if answer else 0.0, 3), "samples": samples,
             "latency": r["latency"], "tokens": r["usage"].get("completion_tokens", 0)}

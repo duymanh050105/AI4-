@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -107,7 +108,38 @@ def hamming_distance(a: str, b: str) -> int:
     return sum(x != y for x, y in zip(a, b))
 
 
+def _bytes(data) -> list[int]:
+    """Danh sách byte từ list số nguyên hoặc chuỗi hex kiểu sách: '11 03 00 6B', '11H 03H', '0x11,0x03', '11036B'."""
+    if isinstance(data, str):
+        toks = [t for t in data.replace(",", " ").split() if t]
+        out = []
+        for t in toks:
+            t = t[2:] if t[:2].lower() == "0x" else t
+            t = t[:-1] if t[-1:] in "hH" else t
+            if len(t) % 2:
+                t = "0" + t
+            out += [int(t[i:i + 2], 16) for i in range(0, len(t), 2)]
+        data = out
+    data = list(data)
+    if not data or any(isinstance(b, bool) or not isinstance(b, int) or not 0 <= b <= 255 for b in data):
+        raise ValueError(f"cần danh sách byte 0..255 hoặc chuỗi hex, nhận được {data!r}")
+    return data
+
+
+def lrc(data) -> int:
+    """LRC Modbus ASCII: cộng các byte, bỏ tràn (lấy 8 bit thấp), rồi lấy phần bù hai. Trả về số nguyên 0..255.
+    VD lrc([0x11, 0x03, 0x00, 0x6B, 0x00, 0x03]) -> 126 (= 7EH); lrc('11 03 00 6B 00 03') cũng vậy."""
+    return (-sum(_bytes(data))) & 0xFF
+
+
+def byte_sum(data) -> int:
+    """Tổng các byte, bỏ tràn (8 bit thấp). VD byte_sum('11 03 00 6B 00 03') -> 130 (= 82H)."""
+    return sum(_bytes(data)) & 0xFF
+
+
 TOOL_FUNCS = {
+    "lrc": lrc,
+    "byte_sum": byte_sum,
     "crc_remainder": crc_remainder,
     "crc_encode": crc_encode,
     "crc_check": crc_check,
@@ -167,6 +199,16 @@ def python_calc(code: str) -> dict:
     except subprocess.TimeoutExpired:
         return {"ok": False, "value": None, "error": f"quá thời gian {TIMEOUT_S:g} giây"}
     try:
-        return json.loads(proc.stdout.strip().splitlines()[-1])
+        res = json.loads(proc.stdout.strip().splitlines()[-1])
     except (IndexError, json.JSONDecodeError):
         return {"ok": False, "value": None, "error": f"sandbox lỗi: {proc.stderr.strip()[-200:] or 'không có đầu ra'}"}
+    # model hay trả hex(x) → '0x7e' hoặc '7EH': đổi về số để so được với phương án "7EH"
+    v = res.get("value")
+    if res.get("ok") and isinstance(v, str):
+        m = _HEX_RESULT.match(v.strip())
+        if m:
+            res["value"] = int(m.group(1) or m.group(2), 16)
+    return res
+
+
+_HEX_RESULT = re.compile(r"^(?:0[xX]([0-9A-Fa-f]+)|([0-9A-Fa-f]+)[hH])$")

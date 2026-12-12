@@ -90,7 +90,7 @@ def solve(item: dict, excluded: list[str]) -> dict:
         ret = pipeline._bm25_fallback_retrieve(q["stem"], q["options"], q["is_calc"], e)
     t_ret = time.time() - t0
     res = aggregator.solve(q["stem"], q["options"], ret, qtype=q["type"], is_calc=q["is_calc"], t_start=t0,
-                           excluded_options=excluded or None)
+                           excluded_options=excluded or None, route=q.get("route"))
     return {"q": q, "ret": ret, "res": res, "t_ret": t_ret, "elapsed": time.time() - t0}
 
 
@@ -104,6 +104,10 @@ with st.sidebar:
 
 st.title("🏭 Demo hỏi đáp - Mạng truyền thông công nghiệp")
 st.caption("Nhập câu hỏi trắc nghiệm, hệ thống tra giáo trình, tính toán nếu cần, rồi chọn đáp án kèm bằng chứng.")
+
+QTYPES = {"Tự nhận diện": None, "Một đáp án": "single", "Đúng / Sai": "tf", "Nhiều đáp án": "multi"}
+st.radio("Dạng câu hỏi", list(QTYPES), key="qtype_pick", horizontal=True,
+         help="Chọn dạng câu để hệ thống không phải tự đoán. Với Đúng / Sai có thể để trống các phương án.")
 
 tab1, tab2 = st.tabs(["Nhập từng ô", "Dán nguyên câu hỏi"])
 item = None
@@ -125,6 +129,8 @@ if item is not None:
     if not item["question"]:
         st.warning("Hãy nhập câu hỏi.")
         st.stop()
+    if QTYPES.get(st.session_state.get("qtype_pick")):
+        item["type"] = QTYPES[st.session_state["qtype_pick"]]
     _warm()
     with st.spinner("Đang suy luận..."):
         out = solve(item, [])

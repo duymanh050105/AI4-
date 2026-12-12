@@ -1,6 +1,6 @@
 """Bước 11: pipeline đầy đủ cho một câu hỏi.
 
-    câu hỏi → parser → retrieval → chọn nhánh → aggregator (watchdog) → đáp án
+    câu hỏi → parser → router (tính / tra cứu / mập mờ) → retrieval → chọn nhánh → aggregator (watchdog) → đáp án
 
 Đầu vào linh hoạt vì chưa biết định dạng của BTC:
 - {"id", "question", "options": {"A": "...", ...}}      phương án dạng dict
@@ -14,7 +14,7 @@ from __future__ import annotations
 import time
 from functools import lru_cache
 
-from agent import aggregator, config, data, indexes, parser, retrieval
+from agent import aggregator, config, data, indexes, parser, retrieval, router
 from agent.retrieval import get_retriever
 
 TF_OPTIONS = {"A": "Đúng", "B": "Sai"}
@@ -52,13 +52,20 @@ def normalize_item(item) -> dict:
         qtype = q["type"]
     if qtype == "tf" and len(options) < 2:
         options = dict(TF_OPTIONS)
-    return {"id": q.get("id"), "stem": stem, "options": options, "type": qtype, "is_calc": is_calc}
+    # router quyết định tính / tra cứu / mập mờ; không dùng được thì giữ kết quả regex ở trên
+    rt = (router.predict(stem, options) if len(options) >= 2 else
+          {"route": "calc" if is_calc else "lookup", "p_calc": None, "source": "regex"})
+    # câu mập mờ vẫn coi là có thể tính: lấy thẻ công thức rộng và không áp ngưỡng ngoài phạm vi
+    is_calc = rt["route"] != "lookup"
+    return {"id": q.get("id"), "stem": stem, "options": options, "type": qtype, "is_calc": is_calc,
+            "route": rt["route"], "p_calc": rt["p_calc"], "route_source": rt["source"]}
 
 
 @lru_cache(maxsize=1)
 def warmup() -> None:
     """Nạp embedding + reranker trước để câu đầu tiên không chịu thời gian nạp model."""
     get_retriever().retrieve("khởi động", {"A": "a", "B": "b"})
+    router.p_calc("khởi động", {"A": "a", "B": "b"})
 
 
 def _bm25_fallback_retrieve(stem: str, options: dict[str, str], is_calc: bool, err: Exception) -> dict:
@@ -112,13 +119,14 @@ def answer(item, *, main_cfg: dict | None = None, excluded_options=None) -> dict
     t0 = time.time()
     q = normalize_item(item)
     excl = excluded_options if excluded_options is not None else (item.get("excluded_options") if isinstance(item, dict) else None)
-    out = {"id": q["id"], "type": q["type"], "is_calc": q["is_calc"]}
+    out = {"id": q["id"], "type": q["type"], "is_calc": q["is_calc"], "route": q["route"], "p_calc": q["p_calc"],
+           "route_source": q["route_source"]}
     if len(q["options"]) < 2:
         return {**out, "answer": [], "answer_text": [], "confidence": 0.0, "source": "no_options",
                 "branch": None, "excluded_options": [], "evidence": "", "citations": [],
                 "elapsed": time.time() - t0, "error": "không tách được phương án"}
     try:
-        ret = get_retriever().retrieve(q["stem"], q["options"], q["is_calc"], per_option=aggregator.choose_branch(q["type"], q["is_calc"], q["stem"]) == "judge")
+        ret = get_retriever().retrieve(q["stem"], q["options"], q["is_calc"], per_option=aggregator.choose_branch(q["type"], q["is_calc"], q["stem"], q["route"]) == "judge")
     except Exception as e:  # noqa: BLE001 – không để một câu làm hỏng cả lượt chạy
         try:
             ret = _bm25_fallback_retrieve(q["stem"], q["options"], q["is_calc"], e)
@@ -127,7 +135,7 @@ def answer(item, *, main_cfg: dict | None = None, excluded_options=None) -> dict
     t_ret = time.time() - t0
     try:
         r = aggregator.solve(q["stem"], q["options"], ret, qtype=q["type"], is_calc=q["is_calc"], t_start=t0,
-                             main_cfg=main_cfg, excluded_options=excl)
+                             main_cfg=main_cfg, excluded_options=excl, route=q["route"])
     except Exception as e:  # noqa: BLE001
         active_opts, applied = aggregator._filter_options(q["options"], excl)
         r = {"answer": aggregator.heuristic(active_opts, ret.get("context", "")), "confidence": 0.0,

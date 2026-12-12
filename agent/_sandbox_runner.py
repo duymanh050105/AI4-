@@ -31,7 +31,7 @@ from agent.tools import TOOL_FUNCS  # noqa: E402
 SAFE_BUILTINS = {n: getattr(builtins, n)
                  for n in ("abs", "min", "max", "sum", "round", "len", "range", "int", "float", "bool",
                            "str", "pow", "divmod", "sorted", "list", "tuple", "dict", "enumerate",
-                           "zip", "all", "any")}
+                           "zip", "all", "any", "hex", "bin", "oct", "format", "chr", "ord")}
 SAFE_BUILTINS["print"] = lambda *a, **k: None   # model hay gọi print(); bỏ qua thay vì báo lỗi
 env = {"__builtins__": SAFE_BUILTINS, "math": math,
        "sqrt": math.sqrt, "log": math.log, "log2": math.log2, "log10": math.log10,

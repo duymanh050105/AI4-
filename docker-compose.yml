@@ -1,0 +1,18 @@
+services:
+  ai4i-agent:
+    image: DOCKERHUB_USERNAME/ai4i-agent:v1
+    container_name: ai4i-agent
+    ports:
+      - "8080:8080"
+    shm_size: "8gb"
+    environment:
+      - APP_MODE=ui
+      - INFER_BACKEND=auto
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped

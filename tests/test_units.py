@@ -96,3 +96,46 @@ def test_data_size_units_follow_book_1024():
     assert U.quantities("2 kbit")[0][1] == 2048
     assert U.quantities("1 Mbit")[0][1] == 1024 ** 2
     assert U.quantities("10 Mbit/s")[0][1] == 1e7          # tốc độ vẫn là 10⁶
+
+
+# --- đơn vị viết liền / đơn vị lạ / số tham chiếu (lỗi fb25: "27Ω" bị bỏ, "Hình 2.32" bị đọc thành số liệu)
+@pytest.mark.parametrize("s,expect", [
+    ("27Ω", [(27, 27, "ohm")]), ("54 Ω", [(54, 54, "ohm")]), ("2,5 kΩ", [(2.5, 2500, "ohm")]),
+    ("12 MΩ", [(12, 12e6, "ohm")]), ("5V", [(5, 5, "V")]), ("100mA", [(100, 0.1, "A")]),
+    ("25°C", [(25, 25, "°C")]), ("3 dBm", [(3, 3, "dBm")]),
+    ("3‰", [(3, 3, "")]), ("5ℓ", [(5, 5, "?ℓ")]),      # đơn vị chưa khai báo (ký hiệu / chữ ngoài Latin): giữ con số
+    ("1 / (1 + 2evl / cn)", [(1, 1, ""), (1, 1, "")]),   # "2evl": biến số, không phải 2 + đơn vị
+])
+def test_units_glued_and_unknown(s, expect):
+    got = U.quantities(s)
+    assert len(got) == len(expect)
+    for (a, b, d), (x, y, e) in zip(got, expect):
+        assert a == pytest.approx(x) and b == pytest.approx(y) and d == e
+
+
+@pytest.mark.parametrize("s,expect", [
+    ("Theo Hình 2.32", []), ("Bảng 4.10", []), ("mục 2.5.2", []), ("IEC 61158-2", []), ("chuẩn 802.3", []),
+    ("các hệ thống 802.3u", []), ("RS-485 ghép 32 trạm", [32]), ("10BASE-T dài 100 m", [100]),
+    ("mã 4B5B", []), ("khung 8N1", []),
+])
+def test_reference_numbers_ignored(s, expect):
+    assert [v for v, _, _ in U.quantities(s)] == expect
+
+
+def test_tf_claim_with_glued_unit_and_figure_ref():
+    from agent import branches as B
+    stem = "Hai điện trở 27Ω nối tiếp giữa dây A và B trong Hình 2.32 tạo thành tải tổng cộng 54Ω."
+    claim = B.claim_text(stem)
+    assert B.tf_verdict(54, "ohm", claim) is True
+    assert B.tf_verdict(27, "Ω", claim) is False
+    assert B.tf_question(stem).endswith("tổng cộng bao nhiêu Ω?")
+    # "Hình 2.10" không được coi là dãy bit "10"
+    stem2 = "Theo Hình 2.10, thời gian bit ở 500 kbit/s là 2 µs."
+    assert B.tf_verdict(2e-6, "s", B.claim_text(stem2)) is True
+    assert B.tf_question(stem2) == "Theo Hình 2.10, thời gian bit ở 500 kbit/s là bao nhiêu µs?"
+
+
+def test_model_unit_spelling_variants():
+    assert U.to_si(54, "ohms") == (54, "ohm")
+    assert U.to_si(54, "Ohm")[1] == "ohm"
+    assert U.to_si(3, "đơn_vị_lạ") == (3, "")      # đơn vị lạ từ model: coi như không đơn vị, vẫn so được số thô

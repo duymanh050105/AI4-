@@ -236,7 +236,7 @@ def _calc_sample(msgs: list[dict], first: dict, options: dict[str, str], thinkin
 _TRUE_WORDS = {"đúng", "true", "đ"}
 _FALSE_WORDS = {"sai", "false", "s"}
 # đại lượng được khẳng định thường đứng sau động từ cuối cùng: "... thì tốc độ bit LÀ 2 Mbit/s"
-_CLAIM_VERB = re.compile(r"(?<![\wÀ-ỹ])(?:là|bằng|được|cần|có|đạt|mất|ra)(?![\wÀ-ỹ])", re.I)
+_CLAIM_VERB = units.CLAIM_VERB
 
 
 _OTHER_OPT = re.compile(r"(?:các\s+)?phương\s+án\s+(?:khác|còn\s+lại)|các\s+phương\s+án\b", re.I)
@@ -266,14 +266,58 @@ def tf_letters(options: dict[str, str]) -> tuple[str, str] | None:
     return (t, f) if t and f and len(options) == 2 else None
 
 
+def _has_value(seg: str) -> bool:
+    return bool(units.quantities(seg) or units.bit_strings(seg))
+
+
+def claim_start(stem: str) -> int:
+    """Vị trí bắt đầu phần khẳng định: sau động từ khẳng định CUỐI mà phía sau còn giá trị (số / dãy bit).
+    "… được 96 kênh vào số và 96 kênh ra số": "ra" ở đây không phải động từ khẳng định (sau nó không còn số)."""
+    for m in reversed(list(_CLAIM_VERB.finditer(stem))):
+        if _has_value(stem[m.end():]):
+            return m.end()
+    return 0
+
+
+# giá trị dạng ký hiệu ("HD bằng k+1", "2n", "m(1-p)^n/n"): không phải một con số để mã so
+_SYMBOLIC = re.compile(r"[A-Za-z]\s*[+\-*/×·^]\s*\d|\d\s*[+\-*/×·^]\s*[A-Za-z]|\b\d+[a-z]\b")
+# động từ khẳng định mạnh: giá trị theo sau là một điều được khẳng định, không phải giả thiết
+_ASSERT_VERB = re.compile(r"(?<![\wÀ-ỹ])(?:là|bằng|tương ứng|đạt|mất|chiếm)(?![\wÀ-ỹ])", re.I)
+
+
+_SENTENCE_END = re.compile(r"(?<=[.!?;])\s+(?=[A-ZÀ-Ỹ])|\n+")
+_NEAR = 16   # số ký tự sau động từ mạnh mà giá trị phải xuất hiện ("là 1 µs", "là R = 101")
+
+
+def compound_claim(stem: str) -> bool:
+    """Phát biểu khẳng định hai giá trị ("Thời gian bit là 1 µs, tương ứng tốc độ 1 Mbit/s"; "phần dư là R = 101, nên
+    dãy gửi đi là D = …"): một kết quả tính không kiểm được cả phát biểu. Giá trị sau "có/được/cần…" ở vế trước là
+    giả thiết ("Mã có HD = 4 phát hiện được 4 bit lỗi"), không tính."""
+    # chỉ xét câu cuối: giả thiết hay nằm ở câu trước ("I = 101101 được bảo toàn bằng CRC với G = 1011. Dãy gửi đi
+    # là D = …"); khẳng định kép luôn là hai vế của cùng một câu
+    starts = [0] + [m.end() for m in _SENTENCE_END.finditer(stem)]
+    base = starts[-1]
+    last = stem[base:]
+    ms = list(_CLAIM_VERB.finditer(last))
+    if len(ms) < 2:
+        return False
+    # vế trước chỉ là khẳng định khi giá trị đứng NGAY sau động từ mạnh ("là 1 µs"), không phải "bằng CRC với G = 1011"
+    earlier = [m for m in ms[:-1] if _ASSERT_VERB.fullmatch(m.group())
+               and _has_value(last[m.end():min(m.end() + _NEAR, ms[ms.index(m) + 1].start())])]
+    final = [m for m in ms if _has_value(last[m.end():])]
+    return bool(earlier) and bool(final) and final[-1].start() > earlier[0].start()
+
+
 def claim_text(stem: str) -> str | None:
     """Phần phát biểu nêu giá trị được khẳng định (sau động từ khẳng định cuối cùng), nếu có số hoặc dãy bit."""
-    ms = list(_CLAIM_VERB.finditer(stem))
-    seg = stem[ms[-1].end():] if ms else stem
-    if re.search(r"[01]{2,}", seg.replace(" ", "")):
+    seg = stem[claim_start(stem):]
+    if compound_claim(stem) or _SYMBOLIC.search(units.mask_refs(seg)):
+        return None
+    if units.bit_strings(seg):
         return seg
     # khoảng giá trị ("0-125", "từ 0 đến 63") hay nhiều giá trị: một kết quả tính đơn lẻ không kiểm được cả phát biểu
-    if _RANGE.search(seg) or len(units.quantities(seg)) > 1:
+    # cùng một giá trị nhắc lại ("96 kênh vào và 96 kênh ra") vẫn là một giá trị cần kiểm
+    if _RANGE.search(seg) or len({(round(v, 12), d) for v, _, d in units.quantities(seg)}) > 1:
         return None
     return seg if units.quantities(seg) else None
 
@@ -286,16 +330,18 @@ def tf_question(stem: str) -> str | None:
 
     "... nhồi bit là 01111101." → "... nhồi bit là dãy bit nào?"; "... tốc độ bit là 2 Mbit/s." → "... là bao nhiêu Mbit/s?"
     """
-    ms = list(_CLAIM_VERB.finditer(stem))
-    start = ms[-1].end() if ms else 0
+    start = claim_start(stem)
     seg = stem[start:]
-    q = units.QTY.search(seg)
-    while q and q.group(3) is None:       # bỏ qua dạng "10^-3" không có phần số đứng đầu
-        q = units.QTY.search(seg, q.end())
+    masked = units.mask_refs(seg)         # cùng độ dài với seg: vị trí tìm được dùng thẳng cho seg
+    # giá trị được khẳng định là giá trị CUỐI ("biến dãy 0111110 thành 01111100", "(14 bit) chiếm 84 µs");
+    # bỏ dạng "10^-3" không có phần số đứng đầu
+    qs = [m for m in units.QTY.finditer(masked) if m.group(3) is not None]
+    q = qs[-1] if qs else None
+    bits = units.bit_strings(seg)
     if q and q.group(7):                  # số có đơn vị: thay riêng phần số
         new = seg[:q.start()] + "bao nhiêu " + seg[q.start(7):]
     else:
-        b = re.search(r"[01]{2,}", seg)
+        b = bits[-1] if bits else None
         if b:
             new = seg[:b.start()] + "dãy bit nào" + seg[b.end():]
         elif q:
@@ -307,20 +353,32 @@ def tf_question(stem: str) -> str | None:
 
 def tf_verdict(value, unit: str, claim: str) -> bool | None:
     """Kết quả tính có khớp giá trị trong phát biểu không (sai số ≤ 2%, có đổi đơn vị). None nếu không so được."""
-    if value is None or isinstance(value, bool):
-        return None
+    if isinstance(value, (list, tuple)) and len(value) == 1:
+        value = value[0]
+    if value is None or isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None            # danh sách nhiều phần tử, dict…: không phải một giá trị để so
     if isinstance(value, str):
         v = value.replace(" ", "")
         if units.BITS.match(v):
-            bits = re.findall(r"[01]{2,}", claim.replace(" ", ""))
-            return (bits[-1] == v) if bits else None
+            bits = units.bit_strings(claim, lenient=True)   # đang so một dãy bit: nhận cả "111" đứng một mình
+            return (bits[-1].group().replace(" ", "") == v) if bits else None
         try:
             float(v.replace(",", "."))
         except ValueError:
             return None            # mã trả về chữ (vd 'A'): không dùng
-    if not units.quantities(claim):
+    qs = units.quantities(claim)
+    if not qs:
         return None
-    return bool(units.match_options(value, unit, {"x": claim}))
+    ok = bool(units.match_options(value, unit, {"x": claim}))
+    try:
+        val = float(str(value).replace(",", ".")) if isinstance(value, str) else float(value)
+    except ValueError:
+        return ok
+    if ok and val.is_integer() and all(float(raw).is_integer() for raw, _, _ in qs):
+        # số đếm nguyên (byte, bit, trạm…): sai số 2% quá rộng (106 vs 104 lệch 1,9%) nên phải bằng nhau đúng
+        v_si = units.to_si(val, unit)[0]
+        ok = any(abs(a - b) <= 1e-9 * max(1.0, abs(a)) for raw, si, _ in qs for a in (raw, si) for b in (val, v_si))
+    return ok
 
 
 def tf_calc_vote(stem: str, samples: list[dict], letters: tuple[str, str]) -> tuple[list[str], float, int] | None:
@@ -413,6 +471,157 @@ def calc(stem: str, options: dict[str, str], retrieval: dict, *, thinking: bool 
         out.update(answer=lk["answer"], confidence=round(0.5 * lk["confidence"], 3), fallback=lk)
     out["latency"] = time.time() - t0
     return out
+
+
+# ---------------------------------------------------------------- kiểm từng phương án bằng mã (nhánh judge)
+_NON_COMPUTE_CALLS = {"int", "float", "round", "str", "abs", "print", "bool", "len"}
+
+
+def computes(code: str) -> bool:
+    """Mã có thực sự tính (phép toán, hàm có sẵn crc_*/parity/bit_stuff…) chứ không chỉ gán hằng số chép từ tài liệu."""
+    import ast
+    try:
+        tree = ast.parse(code or "")
+    except SyntaxError:
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.BinOp, ast.AugAssign)):
+            return True
+        if isinstance(node, ast.Call):
+            name = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", "")
+            if name not in _NON_COMPUTE_CALLS:
+                return True
+    return False
+
+
+def same_value(a, ua: str, b, ub: str, tol: float = 0.02) -> bool:
+    """Hai kết quả tính có phải cùng một giá trị không: dãy bit so nguyên văn; số so trong SI (cùng thứ nguyên) hoặc
+    số thô, số nguyên phải bằng đúng, số thực lệch ≤ tol."""
+    def norm(v):
+        if isinstance(v, (list, tuple)) and len(v) == 1:
+            v = v[0]
+        if isinstance(v, bool) or v is None:
+            return None
+        if isinstance(v, str):
+            t = v.replace(" ", "")
+            if units.BITS.match(t):
+                return t
+            try:
+                return float(t.replace(",", "."))
+            except ValueError:
+                return None
+        return float(v) if isinstance(v, (int, float)) else None
+    x, y = norm(a), norm(b)
+    if x is None or y is None or isinstance(x, str) != isinstance(y, str):
+        return False
+    if isinstance(x, str):
+        return x == y
+    (sx, dx), (sy, dy) = units.to_si(x, ua), units.to_si(y, ub)
+    pairs = [(sx, sy)] if dx and dy and dx == dy else [(x, y), (sx, sy)]
+    for p, q in pairs:
+        if float(p).is_integer() and float(q).is_integer():
+            if p == q:
+                return True
+        elif abs(p - q) <= tol * max(abs(p), abs(q), 1e-300):
+            return True
+    return False
+
+
+def option_candidates(stem: str, options: dict[str, str], p_opts: dict[str, float | None]) -> dict[str, dict]:
+    """Phương án nào kiểm được bằng mã: router (đề + phương án) cho là cần tính VÀ phát biểu nêu đúng một giá trị
+    (số + đơn vị hoặc dãy bit). Phương án lý thuyết, phương án chỉ nêu số liệu tra cứu ("tối đa 64 trạm"), phương án
+    vừa lý thuyết vừa số (nhiều giá trị) đều để judge chấm. Trả về {chữ cái: {claim, question, p}}."""
+    from agent import config
+    out = {}
+    for k, opt in options.items():
+        p = p_opts.get(k)
+        if p is None or p < config.OPT_CALC_MIN:
+            continue
+        claim = claim_text(opt)
+        q = tf_question(opt) if claim else None
+        if q:
+            out[k] = {"claim": claim, "question": q, "p": round(p, 3)}
+    return out
+
+
+def check_option(stem: str, question: str, claim: str, retrieval: dict, *, n: int, seed=None, timeout=None) -> dict:
+    """Kiểm một phương án: model viết mã tính giá trị được hỏi, mã tự so với giá trị trong phương án.
+
+    verdict True/False chỉ khi ≥ OPT_CALC_TRUST số mẫu (tính trên mọi mẫu; mẫu hỏng hay chỉ gán hằng số là phiếu
+    trắng) tính ra CÙNG MỘT GIÁ TRỊ; kết luận lấy theo giá trị đó. Đồng thuận phải ở giá trị, không ở kết luận: năm mẫu
+    ra năm giá trị khác nhau đều "khác phát biểu" không phải là đồng thuận. Còn lại verdict None (để judge quyết)."""
+    from agent import config
+    problem = (f"{parser.drop_count(stem) or stem}\n\nKhông xét các phương án khác; chỉ tính đại lượng sau: {question}")
+    msgs = [{"role": "system", "content": prompts.SYSTEM_CALC},
+            {"role": "user", "content": prompts.calc_user(retrieval["context"], problem, {})}]
+    r = reasoner.chat(msgs, schema=CALC_SCHEMA, thinking=False, max_tokens=700, n=n, seed=seed, timeout=timeout)
+    samples = [_calc_sample(msgs, ch, {}, False, seed, timeout) for ch in r["choices"]]
+    usable = [s for s in samples if s["ok"] and computes(s["code"])]
+    groups: list[list[dict]] = []
+    for s in usable:
+        for g in groups:
+            if same_value(g[0]["value"], g[0]["unit"], s["value"], s["unit"]):
+                g.append(s)
+                break
+        else:
+            groups.append([s])
+    top = max(groups, key=len) if groups else []
+    verdict = None
+    if top and len(top) >= config.OPT_CALC_TRUST * len(samples):
+        verdict = tf_verdict(top[0]["value"], top[0]["unit"], claim)
+    votes = [tf_verdict(s["value"], s["unit"], claim) for s in usable]
+    return {"verdict": verdict, "votes": votes, "question": question, "claim": claim,
+            "samples": [{k: s[k] for k in ("formula", "code", "value", "unit", "error")} for s in samples]}
+
+
+def option_checks(stem: str, options: dict[str, str], retrieval: dict, *, seed=None, timeout=None,
+                  p_opts: dict[str, float | None] | None = None) -> dict:
+    """Kiểm song song mọi phương án có phép tính. Trả về {chữ cái: kết quả check_option} (rỗng nếu không có)."""
+    from concurrent.futures import ThreadPoolExecutor
+    from agent import config, router
+    if p_opts is None:
+        p_opts = router.p_calc_options(stem, options)
+    cands = option_candidates(stem, options, p_opts)
+    if not cands:
+        return {}
+    with ThreadPoolExecutor(len(cands)) as ex:
+        futs = {k: ex.submit(check_option, stem, c["question"], c["claim"], retrieval, n=config.OPT_CALC_N,
+                             seed=seed, timeout=timeout) for k, c in cands.items()}
+        out = {}
+        for k, f in futs.items():
+            try:
+                out[k] = dict(f.result(), p=cands[k]["p"])
+            except Exception as e:  # noqa: BLE001 – một phương án lỗi không làm hỏng các phương án khác
+                out[k] = {"verdict": None, "error": repr(e), "p": cands[k]["p"]}
+    return out
+
+
+def apply_option_checks(res: dict, checks: dict, options: dict[str, str], stem: str, count: int | None = None) -> dict:
+    """Ghép kết quả kiểm bằng mã vào kết quả judge: phương án có verdict thì phiếu = 1/0 theo mã (đảo nếu đề hỏi
+    phát biểu sai), phương án khác giữ phiếu judge; rồi chọn lại đáp án theo đúng quy tắc của judge."""
+    used = {k: c["verdict"] for k, c in (checks or {}).items() if c.get("verdict") is not None}
+    if not res or not used or not res.get("judgements"):
+        return res
+    letters = list(options)
+    neg = bool(res.get("asks_false"))
+    share = dict(res["judgements"])
+    for k, v in used.items():
+        share[k] = 1.0 if (v ^ neg) else 0.0
+    want = count or parser.multi_count(stem)
+    if want and 1 <= want <= len(letters):
+        top = sorted(letters, key=lambda k: -share[k])[:want]
+        answer = [k for k in letters if k in top]
+    else:
+        answer = [k for k in letters if share[k] >= 0.5]
+        mn = parser.multi_min(stem) or 0
+        if len(answer) < mn <= len(letters):
+            top = sorted(letters, key=lambda k: (k not in answer, -share[k]))[:mn]
+            answer = [k for k in letters if k in top]
+        if not answer:
+            answer = [max(letters, key=lambda k: share[k])]
+    decisive = sum(max(v, 1 - v) for v in share.values()) / len(letters)
+    return dict(res, answer=answer, judgements=share, confidence=round(decisive, 3), judge_answer=res["answer"],
+                option_checks=checks, option_overrides=used)
 
 
 # ================================================================ bước 10: chấm từng phương án (nhiều đáp án)

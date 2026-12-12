@@ -1,0 +1,52 @@
+# Image nộp ban tổ chức: gồm code + 3 model, chạy offline, không cần mount gì thêm.
+# Build từ THƯ MỤC CHA (chứa ai4i_agent/ và các thư mục model):
+#   docker build -f ai4i_agent/Dockerfile.submit -t <user>/ai4i-agent:v1 .
+FROM vllm/vllm-openai:v0.31.0
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1 \
+    VLLM_NO_USAGE_STATS=1 \
+    DO_NOT_TRACK=1 \
+    VLLM_USE_FLASHINFER_SAMPLER=0 \
+    APP_MODE=ui \
+    INFER_BACKEND=auto \
+    AI4I_LLM_PATH=/models/Qwen3.5-4B \
+    AI4I_EMBED_ALT_PATH=/models/Qwen3-Embedding-0.6B \
+    AI4I_RERANK_PATH=/models/bge-reranker-v2-m3 \
+    AI4I_DENSE_MODEL=qwen3
+
+# Cài thư viện nhưng giữ nguyên torch/vllm/transformers của image gốc (tránh pip cài đè bản CUDA khác)
+COPY ai4i_agent/requirements.txt /app/requirements.txt
+RUN pip freeze | grep -iE '^(torch|torchvision|torchaudio|vllm|transformers|tokenizers|triton|xformers|flashinfer[a-z_-]*)==' > /tmp/constraints.txt \
+ && pip install --no-cache-dir -c /tmp/constraints.txt -r /app/requirements.txt \
+ && rm -f /tmp/constraints.txt
+
+# Model: mỗi file lớn một layer riêng (< 5 GB) để push lên Docker Hub ổn định, lỗi thì chỉ đẩy lại layer đó
+COPY Qwen3-Embedding-0.6B/ /models/Qwen3-Embedding-0.6B/
+COPY bge-reranker-v2-m3/ /models/bge-reranker-v2-m3/
+COPY Qwen3.5-4B/model.safetensors-00001-of-00002.safetensors /models/Qwen3.5-4B/
+COPY Qwen3.5-4B/model.safetensors-00002-of-00002.safetensors /models/Qwen3.5-4B/
+COPY Qwen3.5-4B/config.json Qwen3.5-4B/model.safetensors.index.json Qwen3.5-4B/chat_template.jinja \
+     Qwen3.5-4B/tokenizer.json Qwen3.5-4B/tokenizer_config.json Qwen3.5-4B/vocab.json Qwen3.5-4B/merges.txt \
+     Qwen3.5-4B/preprocessor_config.json Qwen3.5-4B/video_preprocessor_config.json \
+     /models/Qwen3.5-4B/
+
+# Code (để cuối: sửa code rồi build lại thì không phải đẩy lại model)
+COPY ai4i_agent/agent/ /app/agent/
+COPY ai4i_agent/cards/ /app/cards/
+COPY ai4i_agent/data/ /app/data/
+COPY ai4i_agent/index/ /app/index/
+COPY ai4i_agent/eval/ /app/eval/
+COPY ai4i_agent/scripts/ /app/scripts/
+COPY ai4i_agent/serve/ /app/serve/
+COPY ai4i_agent/run.py ai4i_agent/ui_app.py /app/
+
+RUN chmod +x /app/serve/*.sh
+
+EXPOSE 8080
+
+ENTRYPOINT ["bash", "/app/serve/entrypoint.sh"]

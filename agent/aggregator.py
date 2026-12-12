@@ -23,7 +23,14 @@ def judge_single(qtype: str, is_calc: bool, stem: str | None) -> bool:
     return qtype == "single" and not is_calc and bool(stem) and parser.is_negated(stem)
 
 
-def choose_branch(qtype: str, is_calc: bool, stem: str | None = None) -> str:
+def choose_branch(qtype: str, is_calc: bool, stem: str | None = None, route: str | None = None) -> str:
+    """route từ agent/router.py (calc | lookup | ambiguous); None thì theo is_calc như trước."""
+    if route == "ambiguous":
+        # nhiều đáp án / hỏi phát biểu SAI: nhánh chấm từng phương án đã tự tính lại phương án có số
+        if qtype == "multi" or judge_single(qtype, False, stem):
+            return "judge"
+        # đúng/sai: nhánh tính của câu đúng/sai đã chạy kèm nhánh tra cứu và trọng tài (_tf_arbitrate)
+        return "calc" if qtype == "tf" else "ambiguous"
     # câu nhiều đáp án luôn chấm từng phương án, kể cả khi có số liệu: nhánh tính chỉ trả được một giá trị
     if qtype == "multi" or judge_single(qtype, is_calc, stem):
         return "judge"
@@ -77,15 +84,31 @@ def _tf_arbitrate(calc: dict | None, lk: dict | None) -> dict | None:
     return dict(lk, arbitrated="lookup", calc=calc)
 
 
+def _amb_arbitrate(calc: dict | None, lk: dict | None) -> dict | None:
+    """Trọng tài vùng mập mờ (router không chắc câu cần tính): kết quả tính chỉ thắng khi nó thật sự khớp đúng
+    một phương án trong sai số 2% (không phải khớp gần đúng, không phải nhờ nhánh tra cứu chọn hộ) và các mẫu
+    đồng thuận đủ cao; ngược lại theo nhánh tra cứu."""
+    if calc is None or lk is None:
+        return calc or (dict(lk, arbitrated="lookup_only") if lk else None)
+    if calc["answer"] == lk["answer"]:
+        return dict(calc, arbitrated="agree", lookup=lk)
+    calc_ok = (calc.get("matched") and not calc.get("approx") and not calc.get("fallback")
+               and len(calc["answer"]) == 1 and calc.get("confidence", 0.0) >= config.AMB_CALC_TRUST)
+    if calc_ok:
+        return dict(calc, arbitrated="calc", lookup=lk)
+    return dict(lk, arbitrated="lookup", calc=calc)
+
+
 def solve(stem: str, options: dict[str, str], retrieval: dict, *, qtype: str = "single", is_calc: bool = False,
           t_start: float | None = None, main_cfg: dict | None = None, branch: str | None = None,
-          excluded_options=None) -> dict:
+          excluded_options=None, route: str | None = None) -> dict:
     """Trả về {answer, confidence, source (main|fallback|heuristic), branch, main, fallback, errors, elapsed, excluded_options}."""
     t_start = t_start or time.time()
-    branch = branch or choose_branch(qtype, is_calc, stem)
-    fn = BRANCH_FUNCS[branch]
+    branch = branch or choose_branch(qtype, is_calc, stem, route)
+    amb = branch == "ambiguous"     # chạy nhánh tính (luồng chính) song song nhánh tra cứu, rồi trọng tài
+    fn = BRANCH_FUNCS["calc" if amb else branch]
     multi = branch == "judge" and qtype == "multi"
-    main_cfg = dict(main_cfg or config.MAIN[branch])
+    main_cfg = dict(main_cfg or config.MAIN["calc" if amb else branch])
     extra = ({"multi": False} if branch == "lookup" else
              {"count": 1} if branch == "judge" and qtype != "multi" else {})
     active_options, applied_excluded = _filter_options(options, excluded_options)
@@ -96,17 +119,29 @@ def solve(stem: str, options: dict[str, str], retrieval: dict, *, qtype: str = "
     # câu đúng/sai có số liệu: số trong phát biểu có thể là giả thiết để tính HOẶC chính là dữ kiện cần tra
     # (vd "tối đa 126 trạm", "1500 kbit/s thì 200 m" là số liệu bảng). Chạy thêm nhánh tra cứu song song rồi trọng tài.
     tf_cross = qtype == "tf" and branch == "calc"
-    ex = ThreadPoolExecutor(3 if tf_cross else 2)
-    f_fb = ex.submit(fn, stem, active_options, retrieval, thinking=False, n=1, seed=0,
-                     timeout=left(config.HARD_LIMIT_S), **extra)
+    # nhánh judge: phương án nào có phép tính thì kiểm thêm bằng mã, song song với judge (phương án lý thuyết giữ judge)
+    opt_calc = branch == "judge" and config.OPT_CALC
+    ex = ThreadPoolExecutor(3 if tf_cross or amb or opt_calc else 2)
+    # vùng mập mờ: luồng dự phòng là nhánh tra cứu 1 mẫu (nhanh, an toàn khi câu thực ra là tra cứu)
+    f_fb = (ex.submit(branches.lookup, stem, active_options, retrieval, thinking=False, n=1, seed=0,
+                      timeout=left(config.HARD_LIMIT_S), multi=False) if amb else
+            ex.submit(fn, stem, active_options, retrieval, thinking=False, n=1, seed=0,
+                      timeout=left(config.HARD_LIMIT_S), **extra))
     f_main = ex.submit(fn, stem, active_options, retrieval, seed=1, timeout=left(config.WATCHDOG_S),
                        **main_cfg, **extra)
     f_lk = (ex.submit(branches.lookup, stem, active_options, retrieval, seed=1, timeout=left(config.WATCHDOG_S),
-                      multi=False, **config.MAIN["lookup"]) if tf_cross else None)
-    wait([f_main] + ([f_lk] if f_lk else []), timeout=left(config.WATCHDOG_S))
+                      multi=False, **config.MAIN["lookup"]) if tf_cross or amb else None)
+    f_oc = (ex.submit(branches.option_checks, stem, active_options, retrieval, seed=1,
+                      timeout=left(config.WATCHDOG_S)) if opt_calc else None)
+    wait([f_main] + [f for f in (f_lk, f_oc) if f], timeout=left(config.WATCHDOG_S))
     main = _ok(f_main)
+    if opt_calc and main is not None:
+        oc = f_oc.result() if f_oc.done() and f_oc.exception() is None else None   # chưa xong / lỗi: giữ judge
+        main = branches.apply_option_checks(main, oc, active_options, stem, count=extra.get("count"))
     if tf_cross:
         main = _tf_arbitrate(main, _ok(f_lk))
+    elif amb:
+        main = _amb_arbitrate(main, _ok(f_lk))
     errors = [repr(f.exception()) for f in (f_main, f_fb) if f.done() and f.exception() is not None]
 
     if main is not None:

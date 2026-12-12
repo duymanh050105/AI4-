@@ -238,3 +238,33 @@ def test_parity_bit_only():
     from agent.tools import parity_bit
     assert parity_bit("1001101") == "0" and parity_bit("1001101", even=False) == "1"
     assert python_calc("parity_bit('1001101')")["value"] == "0"
+
+
+# ---------------------------------------------------------------- LRC / hex
+
+
+def test_lrc_modbus_example():
+    from agent.tools import byte_sum, lrc
+    # b073: 11H 03H 00H 6BH 00H 03H -> tổng 82H, LRC = bù hai = 7EH
+    assert byte_sum([0x11, 0x03, 0x00, 0x6B, 0x00, 0x03]) == 0x82
+    assert lrc([0x11, 0x03, 0x00, 0x6B, 0x00, 0x03]) == 0x7E
+    for s in ("11 03 00 6B 00 03", "11H 03H 00H 6BH 00H 03H", "0x11,0x03,0x00,0x6B,0x00,0x03", "1103006B0003"):
+        assert lrc(s) == 0x7E
+    assert lrc([0x01, 0x03, 0x00, 0x0A, 0x00, 0x02]) == 0xF0   # mu12
+    assert lrc([0xFF, 0x01]) == 0   # tràn bỏ đi
+    for bad in ([], [256], [-1], "zz"):
+        with pytest.raises(ValueError):
+            lrc(bad)
+
+
+def test_python_calc_hex_builtins_and_lrc():
+    assert python_calc("result = lrc('11H 03H 00H 6BH 00H 03H')")["value"] == 126
+    assert python_calc("result = (~0x82 + 1) & 0xFF")["value"] == 0x7E
+    assert python_calc("result = int('7E', 16)")["value"] == 126
+    assert python_calc("result = format(5, '08b')")["value"] == "00000101"
+    assert python_calc("result = bin(5)")["value"] == "0b101"
+    # chuỗi hex đổi về số để so với phương án "7EH"
+    assert python_calc("result = hex(126)")["value"] == 126
+    assert python_calc("result = format(126, '02X') + 'H'")["value"] == 126
+    # .format (thuộc tính) vẫn bị chặn
+    assert not python_calc("result = '{0}'.format(1)")["ok"]

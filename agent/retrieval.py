@@ -290,10 +290,30 @@ class Retriever:
     def rerank(self, query: str, cand_ids: list[str]) -> list[str]:
         return [c for c, _ in self.rerank_scored(query, cand_ids)]
 
-    def rerank_per_option(self, queries: list[str], cand_ids: list[str]) -> tuple[list[str], float | None]:
-        """Câu nhiều đáp án: mỗi phương án là một nhận định riêng cần bằng chứng riêng. Xếp theo thân câu hỏi,
-        nhưng đưa đoạn tốt nhất của từng phương án (câu hỏi + phương án) lên đầu để không phương án nào thiếu bằng chứng."""
+    def option_candidates(self, option_queries: list[str], k: int = config.OPT_CAND_K) -> list[str]:
+        """Ứng viên tìm riêng bằng chữ của từng phương án (k đoạn đầu mỗi phương án): đoạn chỉ khớp một phương án
+        thường bị thân câu hỏi đẩy khỏi danh sách gộp chung (cv_F_03: đoạn CSRD xếp 31/20)."""
+        if not option_queries:
+            return []
         cs = data.load_chunks()
+        emb, ids = indexes._load_dense(self.dense_model)
+        qv = indexes.encode_queries(self.dense_model, option_queries)
+        out: list[str] = []
+        for q, v in zip(option_queries, qv):
+            bm = [c for c, _ in indexes.bm25_search(q, config.BM25_K)]
+            de = [ids[i] for i in np.argsort(-(emb @ v))[: config.DENSE_K]]
+            fused = [c for c, _ in rrf([bm, de]) if cs[c]["part"] != "glossary"]
+            out += [c for c in fused[:k] if c not in out]
+        return out
+
+    def rerank_per_option(self, stem_query: str, option_queries: list[str],
+                          cand_ids: list[str]) -> tuple[list[str], float | None]:
+        """Câu nhiều đáp án: mỗi phương án là một nhận định riêng cần bằng chứng riêng. Xếp theo thân câu hỏi,
+        nhưng đưa đoạn tốt nhất của từng phương án lên đầu để không phương án nào thiếu bằng chứng.
+        Chấm đoạn của phương án bằng CHỈ chữ của phương án: ghép thêm thân câu hỏi thì thân câu lấn át
+        (cv_H_07: đề nói về chi phí đầu tư nên đoạn "5 triệu thiết bị PROFIBUS" của phương án B rơi xuống hạng 5)."""
+        cs = data.load_chunks()
+        queries = [stem_query] + option_queries
         pairs = [(q, data.rerank_field(cs[c])) for q in queries for c in cand_ids]
         scores = self.reranker().predict(pairs, batch_size=16, show_progress_bar=False)
         n = len(cand_ids)
@@ -318,8 +338,10 @@ class Retriever:
         top_score = None   # điểm reranker cao nhất giữa thân câu hỏi và giáo trình: thấp = đề không liên quan tới sách
         if not self.use_reranker or not cand:
             ranked = cand
-        elif per_option and len(queries) > 1:
-            ranked, top_score = self.rerank_per_option(queries, cand)
+        elif per_option and options:
+            opt_q = [expand_query(t) for t in options.values() if t][:6]
+            cand += [c for c in self.option_candidates(opt_q) if c not in cand]
+            ranked, top_score = self.rerank_per_option(queries[0], opt_q, cand)
         else:
             scored = self.rerank_scored(queries[0], cand)
             ranked, top_score = [c for c, _ in scored], scored[0][1]

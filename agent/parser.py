@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from agent import units
+
 LETTERS = "ABCDEFGH"
 
 # Dấu phương án: "A." "A)" "(A)" "A:" đứng đầu chuỗi hoặc sau khoảng trắng.
@@ -230,13 +232,9 @@ def classify_type(stem: str, options: dict) -> str:
     return "single"
 
 
-# tham chiếu "Hình 4.29", "Bảng 2.1", "mục 2.5.2", "trang 93"... không phải số liệu của bài toán
-_REF = re.compile(r"(?<![\wÀ-ỹ])(?:hình|bảng|mục|phần|chương|trang|tr\.|ví dụ|công thức|IEEE|chuẩn|AWG|DB|RS|ISO|IEC|EN|DIN)"
-                  r"[\s-]*\d+(?:[.-]\d+)*", re.I)
-
-
-# động từ khẳng định (giống branches._CLAIM_VERB, chép lại để tránh import vòng)
-_TF_CLAIM_VERB = re.compile(r"(?<![\wÀ-ỹ])(?:là|bằng|được|cần|có|đạt|mất|ra)(?![\wÀ-ỹ])", re.I)
+# số tham chiếu ("Hình 4.29", "Bảng 2.1", "RS-485", "IEEE 802.3"…) và động từ khẳng định: dùng chung bản trong units
+_REF = units.REF
+_TF_CLAIM_VERB = units.CLAIM_VERB
 
 
 # Nhãn loại câu / chú thích ("(Chọn 1 đáp án)", "(Chọn 2 phương án)", "(Đúng/sai)", "[Nhiều đáp án]"...) không phải số liệu

@@ -1,0 +1,24 @@
+# Dùng tự động khi build bằng -f ai4i_agent/Dockerfile.submit (context = thư mục cha).
+# Chặn tất cả, chỉ cho phép những gì image cần.
+*
+!ai4i_agent/requirements.txt
+!ai4i_agent/agent/
+!ai4i_agent/cards/
+!ai4i_agent/data/
+!ai4i_agent/index/
+!ai4i_agent/eval/
+!ai4i_agent/scripts/
+!ai4i_agent/serve/
+!ai4i_agent/run.py
+!ai4i_agent/ui_app.py
+!Qwen3.5-4B/
+!Qwen3-Embedding-0.6B/
+!bge-reranker-v2-m3/
+
+**/.cache
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/*.log
+**/.env
+**/.env.*

@@ -22,15 +22,94 @@ UNITS: dict[str, tuple[float, str]] = {
     "hz": (1, "hz"), "khz": (1e3, "hz"), "mhz": (1e6, "hz"), "ghz": (1e9, "hz"),
     "%": (1e-2, ""), "lần": (1, ""), "bức điện": (1, "msg"), "trạm": (1, "station"),
     "m/s": (1, "m/s"), "km/s": (1e3, "m/s"),
+    # bội số đếm ("600 triệu đồng", "2,4 tỷ"): thứ nguyên "x" để "2400 triệu" khớp "2,4 tỷ"
+    "nghìn": (1e3, "x"), "ngàn": (1e3, "x"), "triệu": (1e6, "x"), "tỷ": (1e9, "x"), "tỉ": (1e9, "x"),
+    "ohm": (1, "ohm"), "kohm": (1e3, "ohm"), "volt": (1, "V"), "ampe": (1, "A"), "watt": (1, "W"),
 }
-_UNIT_RE = "|".join(sorted((re.escape(u) for u in UNITS), key=len, reverse=True))
+
+# Đơn vị điện phân biệt hoa/thường ("mA" ≠ "MA", "mΩ" ≠ "MΩ") nên tra riêng, trước bảng UNITS (tra theo chữ thường).
+_PREFIX = {"p": 1e-12, "n": 1e-9, "µ": 1e-6, "u": 1e-6, "m": 1e-3, "": 1.0, "k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9}
+CASE_UNITS: dict[str, tuple[float, str]] = {}
+for _base, _dim in (("Ω", "ohm"), ("V", "V"), ("A", "A"), ("W", "W"), ("F", "F"), ("VA", "VA")):
+    for _p, _f in _PREFIX.items():
+        CASE_UNITS[_p + _base] = (_f, _dim)
+CASE_UNITS.update({"dB": (1, "dB"), "dBm": (1, "dBm"), "°C": (1, "°C"), "℃": (1, "°C")})
+
+
+def unit_info(unit: str | None) -> tuple[float, str]:
+    """Đơn vị → (hệ số về SI, thứ nguyên). Đơn vị lạ vẫn giữ được: thứ nguyên "?<đơn vị>", hệ số 1, nên số đi kèm
+    không bị mất và chỉ so được với cùng đơn vị đó (hoặc với số không đơn vị)."""
+    if not unit:
+        return 1, ""
+    u = unicodedata.normalize("NFC", unit).strip().replace("μ", "µ")
+    if u in CASE_UNITS:
+        return CASE_UNITS[u]
+    if u.lower() in UNITS:
+        return UNITS[u.lower()]
+    first = u.split()[0] if " " in u else None      # "triệu đồng", "bit dữ liệu": đơn vị là từ đầu
+    if first and (first in CASE_UNITS or first.lower() in UNITS):
+        return unit_info(first)
+    return 1, "?" + u.lower()
+
+
+_UNIT_RE = "|".join(sorted((re.escape(u) for u in (*UNITS, *CASE_UNITS)), key=len, reverse=True))
+# Đơn vị chưa khai báo nhưng viết liền sau số và có ký hiệu ngoài chữ Latin ("27Ω" nếu Ω chưa có trong bảng, "5‰",
+# "3ℓ"): vẫn nhận là một đơn vị để con số không bị bỏ qua như một từ. Chuỗi toàn chữ Latin viết liền sau số
+# ("2evl", "8N1", "2.0B", "4B5B") là biến số / mã, không phải đơn vị; chữ số mũ (²⁴) cũng không phải đơn vị.
+_GENERIC_UNIT = r"(?<=\d)(?=[^\W\d_]*[^\x00-\x7F⁰¹²³⁴⁵⁶⁷⁸⁹])[^\W\d_⁰¹²³⁴⁵⁶⁷⁸⁹]{1,4}(?![\w/]|-\w)"
+
+# Số tham chiếu, không phải số liệu: "Hình 2.32", "Bảng 4.10", "mục 2.5.2", "trang 93", "chương 4", "RS-485",
+# "IEC 61158-2", "IEEE 802.3", "802.3u", "10BASE-T". Hình/bảng/mục chỉ tính dạng có dấu chấm (x.y), vì "bảng 256 ký tự"
+# là số liệu. Số theo sau là đơn vị ("phần 2 byte") thì không phải tham chiếu (xem mask_refs).
+REF = re.compile(
+    r"(?<![\wÀ-ỹ])(?:(?:hình|bảng|mục)\s*\d+(?:\.\d+)+[a-z]?"
+    r"|(?:phần|chương|trang|tr\.|ví dụ|công thức)\s*\d+(?:\.\d+)*"
+    r"|(?:IEEE|AWG|DB|RS|ISO|IEC|EN|DIN|EIA|TIA)[\s-]*\d+(?:[.-]\d+)*[a-z]*)(?!\d)"
+    r"|802\.\d+[a-z]*|\d+BASE[-\w]*", re.I)
+
+# Số hex kiểu sách / Modbus: "7EH", "03H", "0x7E" (H viết hoa; "24h" chữ thường vẫn là giờ)
+HEX = re.compile(r"(?<![\w.,])(?:0[xX]([0-9A-Fa-f]+)|((?=[0-9A-F]*\d)[0-9A-F]+)H)(?![\wÀ-ỹ])")   # "BCH" không phải hex
+
+# động từ / cụm đánh dấu giá trị được khẳng định trong câu Đúng/Sai hay trong một phương án ("... là 2 µs",
+# "... tạo thành tải tổng cộng 54Ω", "Khung lớp 2 dài 106 byte", "31 thời gian bit tương ứng 620 µs")
+CLAIM_VERB = re.compile(r"(?<![\wÀ-ỹ])(?:là|bằng|được|cần|có|đạt|mất|ra|tạo thành|tổng cộng|chiếm|chứa|gồm|dài|tương ứng)"
+                        r"(?![\wÀ-ỹ])", re.I)
+
+
+def mask_refs(text: str) -> str:
+    """Xóa số tham chiếu (thay bằng khoảng trắng cùng độ dài để giữ nguyên vị trí). Số có đơn vị theo sau là số liệu,
+    không xóa ("ví dụ 2 trạm")."""
+    return REF.sub(lambda m: m.group(0) if _UNIT_AFTER.match(text, m.end()) else " " * len(m.group(0)), text)
+
 _NUM = r"[-+−]?\d+(?:(?:[.,]|[  ](?=\d{3}(?!\d)))\d+)*"
-_SCI = rf"(?:\s*(?:[x×·*]\s*)?10\s*(?:\^\s*\(?\s*([-+−]?\d+)\s*\)?|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)))"
+_SCI = rf"(?:\s*(?:[xX×·*]\s*)?10\s*(?:\^\s*\(?\s*([-+−]?\d+)\s*\)?|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)))"
 _E = r"(?:[eE]([-+]?\d+))"
 _POW = r"10\s*(?:\^\s*\(?\s*([-+−]?\d+)\s*\)?|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))"
 # Lũy thừa đứng riêng (10^-6, 10⁻⁶) phải thử trước số thường, nếu không "10" bị đọc thành số 10.
-QTY = re.compile(rf"(?<![\w])(?:{_POW}|({_NUM})(?:{_E}|{_SCI})?)\s*({_UNIT_RE})?(?![\wÀ-ỹ/])", re.I)
+# (?<!\w[.,]): không bắt đầu số mới ngay sau dấu chấm của một mã ("CAN2.0A" không phải 0 A)
+QTY = re.compile(rf"(?<![\w])(?<!\w[.,])(?:{_POW}|({_NUM})(?:{_E}|{_SCI})?)\s*((?i:{_UNIT_RE})(?![\wÀ-ỹ/])|{_GENERIC_UNIT})?"
+                 r"(?![\wÀ-ỹ/])")
 BITS = re.compile(r"^[01][01\s]*$")
+_BIT_TOKEN = re.compile(r"(?<![\w.,^])[01]+(?: [01]+)*(?!\w|[.,]\d|[⁻⁺⁰¹²³⁴⁵⁶⁷⁸⁹^])")   # "10⁻²", "10^3" là lũy thừa
+_UNIT_AFTER = re.compile(rf"\s*(?i:{_UNIT_RE})(?![\wÀ-ỹ/])")
+_BIT_CONTEXT = re.compile(r"dãy|chuỗi|mã|bit|crc|parity|chẵn\s*lẻ|nhồi|đa\s*thức|phần\s*dư|=|:", re.I)
+
+
+def bit_strings(text: str, lenient: bool = False) -> list[re.Match]:
+    """Các dãy bit trong câu ("0111 1101", "R = 101", "dãy 011"), bỏ qua số tham chiếu và số thường chỉ gồm chữ số
+    0/1 ("100 m", "10 trạm", chữ số 10 trong 106). Dãy bit: cụm chỉ gồm 0/1 (có thể tách nhóm bằng dấu cách), không
+    kèm đơn vị, và dài ≥ 4, hoặc bắt đầu bằng 0, hoặc trong 40 ký tự trước có "dãy/chuỗi/mã/bit/CRC/parity/=…".
+    lenient: mọi cụm 0/1 không kèm đơn vị (dùng khi đã biết đang so một dãy bit, vd phương án chỉ ghi "111").
+    Vị trí trùng với text gốc."""
+    masked = mask_refs(text)
+    out = []
+    for m in _BIT_TOKEN.finditer(masked):
+        b = m.group().replace(" ", "")
+        if _UNIT_AFTER.match(masked, m.end()) or (len(b) < 2 and not lenient):
+            continue
+        if lenient or len(b) >= 4 or b.startswith("0") or _BIT_CONTEXT.search(masked[max(0, m.start() - 40):m.start()]):
+            out.append(m)
+    return out
 
 
 def parse_number(s: str) -> float | None:
@@ -55,8 +134,12 @@ def parse_number(s: str) -> float | None:
 
 def quantities(text: str) -> list[tuple[float, float, str]]:
     """Mọi đại lượng trong chuỗi → [(giá trị gốc, giá trị SI, thứ nguyên)]. Thứ nguyên '' nếu không có đơn vị."""
-    text = unicodedata.normalize("NFC", text).replace("μ", "µ")
-    out = []
+    text = mask_refs(unicodedata.normalize("NFC", text).replace("μ", "µ"))
+    found = []
+    for m in HEX.finditer(text):           # "7EH" = 126: đọc trước rồi xóa để QTY không đọc thành "7" + đơn vị lạ
+        v = float(int(m.group(1) or m.group(2), 16))
+        found.append((m.start(), (v, v, "")))
+    text = HEX.sub(lambda m: " " * len(m.group(0)), text)
     for m in QTY.finditer(text):
         pow1, pow2, num, e_exp, sci1, sci2, unit = m.groups()
         if num is not None:
@@ -69,16 +152,17 @@ def quantities(text: str) -> list[tuple[float, float, str]]:
         else:
             exp = pow1 or pow2.translate(_SUP)
             v = 10.0 ** int(exp.replace("−", "-"))
-        f, dim = UNITS.get(unit.lower(), (1, "")) if unit else (1, "")
-        out.append((v, v * f, dim))
-    return out
+        f, dim = unit_info(unit)
+        found.append((m.start(), (v, v * f, dim)))
+    return [q for _, q in sorted(found, key=lambda x: x[0])]
 
 
 def to_si(value: float, unit: str | None) -> tuple[float, str]:
-    if not unit:
-        return value, ""
-    u = unicodedata.normalize("NFC", unit).strip().replace("μ", "µ").lower()
-    f, dim = UNITS.get(u, (1, ""))
+    f, dim = unit_info(unit)
+    if dim.startswith("?"):
+        # đơn vị model ghi mà bảng không biết ("ohms", "Ohm"…): thử bỏ "s" số nhiều, không được thì coi như không đơn vị
+        f, dim = unit_info(unit.strip()[:-1]) if unit.strip().lower().endswith("s") else (1, "")
+        dim = "" if dim.startswith("?") else dim
     return value * f, dim
 
 
@@ -96,7 +180,7 @@ def match_options(value, unit: str | None, options: dict[str, str], tol: float =
         v = value.replace(" ", "")
         if BITS.match(v):
             for k, t in options.items():
-                bits_in = re.findall(r"[01]{2,}", t.replace(" ", ""))
+                bits_in = [m.group().replace(" ", "") for m in bit_strings(t, lenient=True)]
                 if bits_in and bits_in[0] == v and len(bits_in) == 1:
                     hits.append((k, 0.0))
             return hits

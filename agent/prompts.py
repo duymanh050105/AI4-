@@ -32,6 +32,10 @@ Cách làm:
      parity_bit(bits, even=True) → chỉ riêng bit chẵn lẻ ('0' hoặc '1');
      parity_2d(rows, even=True) → danh sách hàng kèm parity; bit_stuff(bits, n=5) → dãy bit sau khi nhồi;
      hamming_distance(a, b) → số nguyên.
+   - với byte / mã LRC dùng: lrc(data) → LRC Modbus ASCII (cộng byte, bỏ tràn, bù hai), trả số nguyên;
+     byte_sum(data) → tổng byte bỏ tràn. data là list số ([0x11, 0x03]) hoặc chuỗi hex ('11H 03H 00H').
+     Số hex viết 0x7E hoặc int('7E', 16); có hex(), bin(), oct(), format(x, '08b'). Kết quả là số thì để result là
+     số nguyên (vd result = lrc('11 03 00 6B 00 03')), không đổi sang chuỗi hex.
    - dãy bit viết dạng chuỗi, ví dụ '110101'.
    - viết trên MỘT dòng, các câu lệnh cách nhau bằng dấu chấm phẩy, KHÔNG viết chú thích (#),
      câu lệnh cuối là result = ... Ví dụ: l = 2500; v = 10e6; result = l * v / 1e8

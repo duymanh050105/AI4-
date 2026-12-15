@@ -2,7 +2,6 @@
 
 Ba nhãn được chấm, mỗi nhãn chỉ trên các bộ có nhãn đó:
 - type:       single | multi | tf
-- is_calc:    câu có cần tính toán không (nhãn gốc: kind == "calc")
 - asks_false: đề yêu cầu chọn phát biểu SAI / ngoại trừ
 
 Chạy:  python -m eval.compare_classifier [--thinking] [--workers 16] [--out eval/classifier_cmp.jsonl]
@@ -68,8 +67,6 @@ def gold(d: dict, src: str) -> dict:
         g["type"] = "multi"
     else:
         g["type"] = "single"
-    if d.get("kind"):
-        g["is_calc"] = d["kind"] == "calc"
     if d.get("asks_false") is not None:
         g["asks_false"] = bool(d["asks_false"])
     elif "dev_multi_v2" in src:
@@ -81,7 +78,7 @@ def regex_pred(d: dict) -> tuple[dict, dict]:
     item = {k: v for k, v in d.items() if k in ("id", "question", "options")}   # bỏ "type" để không ghi đè
     t0 = time.perf_counter()
     q = pipeline.normalize_item(item)
-    pred = {"type": q["type"], "is_calc": q["is_calc"], "asks_false": parser.is_negated(q["stem"]),
+    pred = {"type": q["type"], "asks_false": parser.is_negated(q["stem"]),
             "count": parser.multi_count(q["stem"]) or 0}
     return pred, {**q, "ms": (time.perf_counter() - t0) * 1000}
 
@@ -137,7 +134,7 @@ def main() -> None:
           f"| LLM trung bình {sum(p.get('ms', 0) for p in llm)/len(llm):.0f} ms/câu "
           f"| regex trung bình {sum(r['regex_ms'] for r in rows)/len(rows):.2f} ms/câu "
           f"| lỗi LLM {sum('error' in p for p in llm)}")
-    for field in ("type", "is_calc", "asks_false"):
+    for field in ("type", "asks_false"):   # tính/tra cứu: xem scripts/train_router.py
         tot = Counter()
         per = defaultdict(Counter)
         for r in rows:

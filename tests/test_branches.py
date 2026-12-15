@@ -173,3 +173,45 @@ def test_ground_sample_drops_fabricated_quote_and_fixes_evidence():
          "explain": f"Trích đoạn {cid} khẳng định: '{fake}'. Vậy chọn B."}
     branches.ground_sample(s, {"B": "sườn lên"}, [cid])
     assert s["explain"] == "Vậy chọn B."
+
+
+# --- mẫu tính phải dùng đúng số liệu đề cho (pi15: đề 10 Mbit/s, 3/5 mẫu viết v = 1e6)
+def test_given_quantities_rate_length_only():
+    from agent import branches
+    g = branches.given_quantities("Khe thời gian (512 thời gian bit) của Ethernet 10 Mbit/s là bao nhiêu?")
+    assert g == [(10.0, 1e7)]                     # 512 bit là số đếm, không kiểm
+    g = branches.given_quantities("Cáp dài 2,5 km, tốc độ lan truyền 2·10⁸ m/s, tốc độ 9600 bit/s?")
+    assert (2.5, 2500.0) in g and (9600.0, 9600.0) in g
+
+
+def test_uses_givens():
+    from agent import branches
+    g = [(10.0, 1e7)]
+    assert branches.uses_givens("v = 10e6; result = 512 / v", g)
+    assert branches.uses_givens("v = 10 * 1e6; result = 512 / v", g)
+    assert branches.uses_givens("v = 10_000_000\nresult = 512 / v", g)
+    assert not branches.uses_givens("v = 1e6; t = 1 / v; result = 512 * t", g)
+    assert branches.uses_givens("không phải mã python (", g)   # không phân tích được: không loại
+
+
+def test_calc_drops_samples_with_wrong_givens(monkeypatch):
+    from agent import branches
+    opts = {"A": "6,4 µs", "B": "51,2 µs", "C": "5,12 µs", "D": "512 µs"}
+    codes = ["v = 10e6\nresult = 512 / v * 1e6", "v = 10e6\nresult = 512 / v * 1e6",
+             "v = 1e6\nresult = 512 / v * 1e6", "v = 1e6\nresult = 512 / v * 1e6", "v = 1e6\nresult = 512 / v * 1e6"]
+    choices = [{"parsed": {"cong_thuc": "", "ma_python": c, "don_vi": "µs"}, "content": "{}"} for c in codes]
+    monkeypatch.setattr(branches.reasoner, "chat", lambda *a, **k: {"choices": choices})
+    stem = "Khe thời gian (512 thời gian bit) của Ethernet 10 Mbit/s là bao nhiêu?"
+    r = branches.calc(stem, opts, {"context": ""}, n=5)
+    assert r["answer"] == ["B"] and r["givens_dropped"] == 3
+    assert r["confidence"] == 0.4    # 2/5 mẫu: độ tin cậy vẫn phản ánh việc nhiều mẫu sai
+
+
+def test_calc_keeps_all_when_no_sample_uses_givens(monkeypatch):
+    from agent import branches
+    opts = {"A": "6,4 µs", "B": "51,2 µs", "C": "5,12 µs", "D": "512 µs"}
+    choices = [{"parsed": {"cong_thuc": "", "ma_python": "v = 1e6\nresult = 512 / v * 1e6", "don_vi": "µs"},
+                "content": "{}"}] * 3
+    monkeypatch.setattr(branches.reasoner, "chat", lambda *a, **k: {"choices": choices})
+    r = branches.calc("Khe thời gian (512 thời gian bit) của Ethernet 10 Mbit/s là bao nhiêu?", opts, {"context": ""}, n=3)
+    assert r["answer"] == ["D"] and r["givens_dropped"] == 0

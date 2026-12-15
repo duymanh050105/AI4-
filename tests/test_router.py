@@ -1,4 +1,4 @@
-"""Router tính toán / tra cứu: ngưỡng, quay về regex, chọn nhánh và trọng tài vùng mập mờ (không cần GPU/vLLM)."""
+"""Router tính toán / tra cứu: ngưỡng, dự phòng ambiguous, chọn nhánh và trọng tài vùng mập mờ (không cần GPU/vLLM)."""
 import time
 
 import numpy as np
@@ -16,6 +16,12 @@ def fast_clock(monkeypatch):
     monkeypatch.setattr(config, "HARD_LIMIT_S", 3.0)
 
 
+@pytest.fixture(autouse=True)
+def fresh_router_state(monkeypatch):
+    monkeypatch.setattr(router, "_warned", set())
+    monkeypatch.setattr(router, "_load_error", None)
+
+
 def test_route_thresholds():
     assert router.route_of(0.95, 0.3, 0.7) == "calc"
     assert router.route_of(0.7, 0.3, 0.7) == "calc"
@@ -24,22 +30,24 @@ def test_route_thresholds():
     assert router.route_of(0.05, 0.3, 0.7) == "lookup"
 
 
-def test_disabled_falls_back_to_regex(monkeypatch):
+def test_disabled_falls_back_to_ambiguous(monkeypatch):
     monkeypatch.setenv("AI4I_ROUTER", "0")
-    r = router.predict("Tính thời gian truyền 1 byte ở tốc độ 9600 bit/s.", OPTS)
-    assert r == {"route": "calc", "p_calc": None, "source": "regex"}
+    assert router.predict("Tính thời gian truyền 1 byte ở tốc độ 9600 bit/s.", OPTS) == router.FALLBACK
 
 
-def test_missing_weights_falls_back_to_regex(monkeypatch):
+def test_missing_weights_falls_back_to_ambiguous(monkeypatch, caplog):
     monkeypatch.setattr(router, "_weights", lambda: None)
-    r = router.predict("CSMA/CD là phương pháp gì?", {"A": "truy nhập ngẫu nhiên", "B": "token"})
-    assert r["source"] == "regex" and r["route"] == "lookup"
+    assert router.predict("CSMA/CD là phương pháp gì?", {"A": "truy nhập ngẫu nhiên", "B": "token"}) == router.FALLBACK
+    assert "router.npz" in caplog.text            # không còn im lặng
 
 
-def test_encoder_error_falls_back_to_regex(monkeypatch):
+def test_encoder_error_falls_back_to_ambiguous(monkeypatch, caplog):
     monkeypatch.setattr(router, "_weights", lambda: (np.zeros(4, np.float32), 0.0))
     monkeypatch.setattr(router, "encode", lambda texts: (_ for _ in ()).throw(RuntimeError("hết VRAM")))
-    assert router.predict("Tính 1/9600 s", OPTS)["source"] == "regex"
+    assert router.predict("Tính 1/9600 s", OPTS) == router.FALLBACK
+    assert "hết VRAM" in caplog.text
+    # chấm từng phương án: mọi phương án ở đúng ngưỡng kiểm bằng mã
+    assert router.p_calc_options("Tính 1/9600 s", OPTS) == {k: config.OPT_CALC_MIN for k in OPTS}
 
 
 def test_probability_from_weights(monkeypatch):

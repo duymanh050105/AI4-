@@ -52,8 +52,16 @@ start_vllm_server() {
     local quant="fp8_per_tensor"
     local dtype="auto"
     local max_len="16384"
-    local gpu_util="0.62"
+    local gpu_util="${GPU_UTIL:-0.62}"
+    local kv_gb="${KV_CACHE_GB:-}"
     local extra_args=()
+
+    # GPU ≤ 13 GB (RTX 3060 12 GB): FP8 cần 4,9 GiB trọng số + 0,2 GiB activation; embedding + reranker ~3,4 GiB lúc
+    # đỉnh, màn hình ~0,5 GiB. KV cố định 1,6 GiB = 42,7k token (đỉnh đo được 59% ở câu nhiều đáp án có kiểm bằng mã);
+    # đo ngày 15/12/2026: VRAM đỉnh 11,4/12,3 GB, không OOM.
+    if [[ "$CC_MAJOR" -ge 8 ]] && awk "BEGIN{exit !($GPU_VRAM_GB < 13)}"; then
+        kv_gb="${kv_gb:-1.6}"
+    fi
 
     if [[ "$CC_MAJOR" -lt 8 ]]; then
         # Turing (T4 16GB): không hỗ trợ FP8 / FlashAttention-2 -> dùng FP16 + --enforce-eager
@@ -78,6 +86,7 @@ start_vllm_server() {
         --structured-outputs-config '{"backend": "xgrammar", "disable_any_whitespace": true}'
     )
     [[ -n "$quant" ]] && args+=(--quantization "$quant")
+    [[ -n "$kv_gb" ]] && args+=(--kv-cache-memory-bytes "$(awk "BEGIN{printf \"%d\", $kv_gb * 1024^3}")")
     args+=("${extra_args[@]}")
 
     local vllm_bin
@@ -88,7 +97,7 @@ start_vllm_server() {
         return 1
     fi
 
-    echo "[entrypoint] Khởi động vLLM (CC=${CC_MAJOR}, VRAM=${GPU_VRAM_GB}GB, quant=${quant:-none}, max_len=${max_len})"
+    echo "[entrypoint] Khởi động vLLM (CC=${CC_MAJOR}, VRAM=${GPU_VRAM_GB}GB, quant=${quant:-none}, max_len=${max_len}, kv=${kv_gb:-auto (gpu_util=$gpu_util)})"
     "$vllm_bin" "${args[@]}" >/tmp/vllm.log 2>&1 &
     VLLM_PID=$!
 
@@ -124,5 +133,6 @@ if [[ "$#" -gt 0 ]]; then
 elif [[ "$APP_MODE" == "cli" ]]; then
     exec python3 "$ROOT/run.py" --input "$ROOT/eval/dev_seed.jsonl" --output /tmp/answers.jsonl
 else
-    exec uvicorn ui_app:app --host 0.0.0.0 --port "${UI_PORT:-8080}"
+    # python3 -m: chạy bằng đúng interpreter có đủ gói (venv/Docker), không phải script uvicorn của Python khác trên PATH
+    exec python3 -m uvicorn ui_app:app --host 0.0.0.0 --port "${UI_PORT:-8080}"
 fi

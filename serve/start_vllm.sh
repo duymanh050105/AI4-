@@ -10,6 +10,8 @@ MAX_LEN="${MAX_LEN:-16384}"
 # bf16 không vừa: trọng số 7,99 GB > 7,4 GB ngân sách → KV cache âm. FP8 (Marlin, weight-only) còn 4,77 GB.
 QUANT="${QUANT-fp8_per_tensor}"  # QUANT= (rỗng) để chạy bf16
 PORT="${PORT:-8000}"
+# KV cache cố định (GiB) cho GPU 12 GB: 42,7k token, đủ cho đỉnh ~25k token; phần còn lại cho embedding/reranker (~3,4 GiB). KV_CACHE_GB= (rỗng) để vLLM tự tính theo GPU_UTIL
+KV_CACHE_GB="${KV_CACHE_GB-1.6}"
 
 ARGS=(serve "$MODEL"
   --served-model-name qwen
@@ -24,6 +26,7 @@ ARGS=(serve "$MODEL"
   --structured-outputs-config '{"backend": "xgrammar", "disable_any_whitespace": true}'
 )
 [[ -n "$QUANT" ]] && ARGS+=(--quantization "$QUANT")
+[[ -n "$KV_CACHE_GB" ]] && ARGS+=(--kv-cache-memory-bytes "$(awk "BEGIN{printf \"%d\", $KV_CACHE_GB * 1024^3}")")
 
 export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1 HF_HUB_OFFLINE=1
 # Sampler top-k/top-p của FlashInfer cần biên dịch JIT bằng nvcc lúc chạy → dùng sampler PyTorch thay thế

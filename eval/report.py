@@ -96,12 +96,19 @@ def main():
         return
     pipeline.warmup()
     cs = data.load_chunks()
-    rows = []
+    # ghi từng câu vào <out>.partial.jsonl; chạy lại thì bỏ qua câu đã có (máy sập giữa chừng không mất phần đã chạy)
+    partial = Path(args.out).with_suffix(".partial.jsonl")
+    rows = [json.loads(l) for l in partial.read_text(encoding="utf-8").splitlines() if l.strip()] \
+        if partial.exists() else []
+    done = {(x["set"], x["id"]) for x in rows}
+    pf = partial.open("a", encoding="utf-8")
     for name, f in SETS:
         for line in (ROOT / f).read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
             q = json.loads(line)
+            if (name, q["id"]) in done:
+                continue
             item = {"id": q["id"], "question": q["question"], "options": q["options"]}
             if q.get("type"):
                 item["type"] = q["type"]
@@ -118,6 +125,8 @@ def main():
                          "hit": (bool(set(gc) & set(r.get("context_ids", []))) if gc else None),
                          "fallback": r.get("source") != "main" or bool(r.get("errors")), "elapsed": r["elapsed"],
                          "branch": r.get("branch")})
+            pf.write(json.dumps(rows[-1], ensure_ascii=False) + "\n")
+            pf.flush()
             print(q["id"], "✓" if ok else "✗", r.get("branch"), r["elapsed"], flush=True)
     text = build_tables(rows, [n for n, _ in SETS], vram())
     Path(args.out).write_text(text, encoding="utf-8")

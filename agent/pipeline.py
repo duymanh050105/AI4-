@@ -11,11 +11,14 @@
 """
 from __future__ import annotations
 
+import logging
 import time
 from functools import lru_cache
 
 from agent import aggregator, config, data, indexes, parser, retrieval, router
 from agent.retrieval import get_retriever
+
+log = logging.getLogger(__name__)
 
 TF_OPTIONS = {"A": "Đúng", "B": "Sai"}
 
@@ -29,7 +32,7 @@ def normalize_item(item) -> dict:
     if isinstance(opts, list):
         opts = {parser.LETTERS[i]: str(v).strip() for i, v in enumerate(opts)}
     if opts:
-        p = parser.parse(raw)          # để lấy type/is_calc; đề đã tách sẵn phương án
+        p = parser.parse(raw)          # để lấy type; đề đã tách sẵn phương án
         options = {k.upper(): str(v).strip() for k, v in opts.items()}
         # đề thô có thể chép lại cả phương án: chỉ cắt khi phương án tách được khớp phương án đã cho,
         # ngược lại coi chuỗi "A. …" trong đề là nội dung (tách nhầm) và giữ nguyên đề
@@ -37,24 +40,21 @@ def normalize_item(item) -> dict:
                 and all(parser._norm(p["options"][k]) == parser._norm(options[k]) for k in options))
         stem = p["stem"] if (not p["options"] or same) else raw
         qtype = parser.classify_type(stem, options)
-        is_calc = parser.is_calc(stem, options)
     else:
         p = parser.parse(raw)
-        stem, options, qtype, is_calc = p["stem"], p["options"], p["type"], p["is_calc"]
+        stem, options, qtype = p["stem"], p["options"], p["type"]
     # chống prompt injection: bỏ trích đoạn giả trong đề và lời dặn gửi AI trong phương án trước khi tới model
     clean_stem = parser.sanitize_stem(stem)
     clean_opts = {k: parser.sanitize_option(v) for k, v in options.items()}
     if clean_stem != stem or clean_opts != options:
         stem, options = clean_stem, clean_opts
         qtype = parser.classify_type(stem, options)
-        is_calc = parser.is_calc(stem, options)
     if q.get("type") in ("single", "multi", "tf"):
         qtype = q["type"]
     if qtype == "tf" and len(options) < 2:
         options = dict(TF_OPTIONS)
-    # router quyết định tính / tra cứu / mập mờ; không dùng được thì giữ kết quả regex ở trên
-    rt = (router.predict(stem, options) if len(options) >= 2 else
-          {"route": "calc" if is_calc else "lookup", "p_calc": None, "source": "regex"})
+    # router quyết định tính / tra cứu / mập mờ (không dùng được thì tự trả về "ambiguous")
+    rt = router.predict(stem, options)
     # câu mập mờ vẫn coi là có thể tính: lấy thẻ công thức rộng và không áp ngưỡng ngoài phạm vi
     is_calc = rt["route"] != "lookup"
     return {"id": q.get("id"), "stem": stem, "options": options, "type": qtype, "is_calc": is_calc,
@@ -125,11 +125,13 @@ def answer(item, *, main_cfg: dict | None = None, excluded_options=None) -> dict
         return {**out, "answer": [], "answer_text": [], "confidence": 0.0, "source": "no_options",
                 "branch": None, "excluded_options": [], "evidence": "", "citations": [],
                 "elapsed": time.time() - t0, "error": "không tách được phương án"}
+    rq = parser.retrieval_stem(q["stem"])   # bỏ phần chèn trước câu hỏi thật, chỉ cho truy xuất
     try:
-        ret = get_retriever().retrieve(q["stem"], q["options"], q["is_calc"], per_option=aggregator.choose_branch(q["type"], q["is_calc"], q["stem"], q["route"]) == "judge")
+        ret = get_retriever().retrieve(rq, q["options"], q["is_calc"], per_option=aggregator.choose_branch(q["type"], q["is_calc"], q["stem"], q["route"]) == "judge")
     except Exception as e:  # noqa: BLE001 – không để một câu làm hỏng cả lượt chạy
+        log.warning("truy hồi lỗi (%r) -> chỉ dùng BM25 + thẻ", e)
         try:
-            ret = _bm25_fallback_retrieve(q["stem"], q["options"], q["is_calc"], e)
+            ret = _bm25_fallback_retrieve(rq, q["options"], q["is_calc"], e)
         except Exception:  # noqa: BLE001
             ret = {"context": "", "context_ids": [], "error": repr(e)}
     t_ret = time.time() - t0

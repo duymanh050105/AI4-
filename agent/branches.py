@@ -420,6 +420,41 @@ def _weighted_vote(samples: list[dict], key: str) -> tuple[list[str], float]:
     return [best], score[best] / sum(score.values())
 
 
+# Đại lượng đề cho mà lời giải đúng gần như luôn dùng nguyên giá trị (tốc độ truyền, tần số, độ dài, vận tốc).
+# Không kiểm số đếm/bit/byte/thời gian: lời giải đúng hay biến đổi chúng (8 bit dữ liệu → khung 11 bit, 1 ngày → 24·3600).
+GIVEN_DIMS = {"bps", "hz", "m", "m/s"}
+
+
+def given_quantities(stem: str) -> list[tuple[float, float]]:
+    """[(giá trị gốc, giá trị SI)] của các đại lượng thuộc GIVEN_DIMS trong phần câu hỏi thật của đề."""
+    out = []
+    for raw, si, dim in units.quantities(parser.retrieval_stem(stem)):
+        if dim in GIVEN_DIMS and (raw, si) not in out:
+            out.append((raw, si))
+    return out
+
+
+def _code_numbers(code: str) -> list[float] | None:
+    """Mọi hằng số trong mã (10e6, 10_000_000, 512…). Mã không phân tích được → None."""
+    import ast
+    try:
+        tree = ast.parse(code or "")
+    except SyntaxError:
+        return None
+    return [float(n.value) for n in ast.walk(tree)
+            if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool)]
+
+
+def uses_givens(code: str, givens: list[tuple[float, float]]) -> bool:
+    """Mã có dùng mọi đại lượng đề cho (giá trị gốc hoặc giá trị SI) không. pi15: đề 10 Mbit/s, mã viết v = 1e6."""
+    import math
+    nums = _code_numbers(code)
+    if nums is None:
+        return True
+    return all(any(math.isclose(x, raw, rel_tol=1e-6) or math.isclose(x, si, rel_tol=1e-6) for x in nums)
+               for raw, si in givens)
+
+
 def calc(stem: str, options: dict[str, str], retrieval: dict, *, thinking: bool = False, n: int = 1,
          max_tokens: int | None = None, seed: int | None = None, timeout: float | None = None) -> dict:
     """Nhánh tính toán: model viết mã → python_calc → so khớp số với phương án (sai số ≤ 2%) → bỏ phiếu.
@@ -451,17 +486,29 @@ def calc(stem: str, options: dict[str, str], retrieval: dict, *, thinking: bool 
                     "tf_claim": claim_text(stem), "tf_question": tf_q, "tf_votes": n_votes, "confidence": round(conf, 3),
                     "samples": samples, "latency": time.time() - t0}
 
-    answer, agree = _weighted_vote(samples, "answer")
+    # Mẫu có mã bỏ sót/đổi số liệu đề cho (đề 10 Mbit/s, mã dùng 1e6) không được bỏ phiếu, nếu còn mẫu dùng đúng.
+    pool, dropped = samples, 0
+    givens = given_quantities(stem)
+    if givens:
+        for s in samples:
+            s["uses_givens"] = uses_givens(s["code"], givens) if s["ok"] else None
+        good = [s for s in samples if s["uses_givens"] and (s["answer"] or s["approx"])]
+        if good and any(s["uses_givens"] is False and (s["answer"] or s["approx"]) for s in samples):
+            pool = good
+            dropped = sum(s["uses_givens"] is False for s in samples)
+
+    answer, agree = _weighted_vote(pool, "answer")
     approx = False
     if not answer:   # không mẫu nào khớp trong 2%: thử khớp gần đúng (phương án ước lượng thô)
-        answer, agree = _weighted_vote(samples, "approx")
+        answer, agree = _weighted_vote(pool, "approx")
         approx = bool(answer)
     matched = bool(answer)
-    out = {"answer": answer, "agreement": agree, "matched": matched, "approx": approx, "samples": samples}
+    out = {"answer": answer, "agreement": agree, "matched": matched, "approx": approx, "samples": samples,
+           "givens_dropped": dropped}
     if matched:
-        # đồng thuận tính trên toàn bộ mẫu (mẫu không khớp được coi là phiếu trắng)
+        # đồng thuận tính trên toàn bộ mẫu (mẫu không khớp, mẫu sai số liệu đề cho được coi là phiếu trắng)
         key = "approx" if approx else "answer"
-        agree_all = sum(s[key] == answer for s in samples) / len(samples)
+        agree_all = sum(s[key] == answer for s in pool) / len(samples)
         out["confidence"] = round(agree_all * (0.8 if approx else 1.0), 3)
     else:
         vals = [f"{s['value']} {s['unit']}".strip() for s in samples if s["ok"]]

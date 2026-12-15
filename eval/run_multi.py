@@ -44,11 +44,18 @@ def main():
     ap.add_argument("--raw", action="store_true", help="chỉ đưa nguyên văn đề, không đưa options tách sẵn")
     args = ap.parse_args()
     pipeline.warmup()
-    rows = []
+    # ghi từng câu vào <out>.partial; chạy lại thì bỏ qua câu đã có (máy sập giữa chừng không mất phần đã chạy)
+    partial = Path(args.out + ".partial")
+    rows = [json.loads(l) for l in partial.read_text(encoding="utf-8").splitlines() if l.strip()] \
+        if partial.exists() else []
+    done = {x["id"] for x in rows}
+    pf = partial.open("a", encoding="utf-8")
     for line in Path(args.file).read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         q = json.loads(line)
+        if q["id"] in done:
+            continue
         # --raw: đưa nguyên văn đề (gồm cả dòng phương án) như BTC, để pipeline tự tách
         item = {"id": q["id"], "question": q["question"]}
         if not args.raw and q.get("options"):
@@ -67,6 +74,8 @@ def main():
                      "fallback": r.get("source") != "main" or bool(r.get("errors")),
                      "elapsed": round(time.time() - t0, 2)})
         x = rows[-1]
+        pf.write(json.dumps(x, ensure_ascii=False) + "\n")
+        pf.flush()
         tag = "✓" if x["exact"] else ("thiếu" if x["missing"] else "thừa" if x["extra"] else "✗")
         print(f"{x['id']} {tag} gold={''.join(gold)} pred={''.join(pred)} type={x['type']} {x['branch']} {x['elapsed']}s",
               flush=True)

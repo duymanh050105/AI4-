@@ -76,12 +76,11 @@ def main():
     for fid, qs in PROBES.items():
         for q in qs:
             total += 1
-            calc = parser.is_calc(q, {})
             got = [f["id"] for f in match_formulas(q, True)]
             ok = fid in got
             bad += not ok
             if not ok or "-v" in sys.argv:
-                print(f"{'✓' if ok else '✗'} {fid} {got}  calc={calc}  {q}")
+                print(f"{'✓' if ok else '✗'} {fid} {got}  {q}")
     print(f"\nThẻ đúng trong top-3: {total - bad}/{total}")
 
 

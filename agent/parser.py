@@ -1,4 +1,4 @@
-"""Bước 1 của pipeline: tách đề, phương án, nhận dạng loại câu và câu tính toán.
+"""Bước 1 của pipeline: tách đề, phương án, nhận dạng loại câu (tính / tra cứu do agent.router quyết định).
 
 Dùng regex (nhanh, < 1 ms). Khi không chắc chắn (không tách được phương án) thì
 đặt needs_llm = True để bước sau nhờ LLM phân loại.
@@ -8,25 +8,13 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from agent import units
-
 LETTERS = "ABCDEFGH"
 
 # Dấu phương án: "A." "A)" "(A)" "A:" đứng đầu chuỗi hoặc sau khoảng trắng.
 _MARKER = re.compile(r"(?:(?<=\s)|^)(?:\(([A-Ha-h])\)|([A-Ha-h])[\.\):])(?=\s|$)", re.M)
 _QPREFIX = re.compile(r"^\s*(?:câu|question|bài)\s*\d+\s*[:.)\-–]?\s*", re.I)
 
-_UNITS = (r"bit/s|bps|kbit/s|mbit/s|gbit/s|kbps|mbps|baud|bit|byte|bytes|khz|mhz|ghz|hz|km|cm|mm|ms|µs|μs|us|ns|"
-          r"giây|phút|giờ|ngày|năm|%|kb|mb|gb|kv|mv|ma|ω|ohm|db|m|s|v|a")
-_NUM_UNIT = re.compile(rf"\d[\d.,]*\s*(?:{_UNITS})(?![\wÀ-ỹ])", re.I)
 _NUMBER = re.compile(r"[-+]?\d[\d.,]*")
-_BITSTR = re.compile(r"(?<![\w.,])[01]{5,}(?![\w.,])")
-
-_CALC_KW = re.compile(r"\btính\b|bằng bao nhiêu|là bao nhiêu|bao nhiêu|phần dư|kết quả|giá trị của|"
-                      r"hiệu suất|chu kỳ|thời gian|tốc độ|khoảng cách hamming|sau khi nhồi|bit parity|bit chẵn lẻ|"
-                      r"mã crc|checksum|đa thức", re.I)
-_BIT_KW = re.compile(r"crc|parity|chẵn lẻ|nhồi bit|hamming|phần dư|gửi đi|nhận được|đa thức", re.I)
-_ASSIGN = re.compile(r"[A-Za-z][\w]*\s*=\s*\d")
 
 _TF_STEM = re.compile(r"đúng hay sai|đúng\s*/\s*sai|đúng\s*\(đ\)|true\s*(?:or|/)\s*false|đúng không|có đúng|"
                       r"nhận định (?:sau|này).{0,40}(?:đúng|sai)\b|phát biểu (?:sau|này) (?:là )?(?:đúng|sai)\b", re.I)
@@ -166,6 +154,22 @@ def positive_stem(stem: str) -> str | None:
     return None
 
 
+# Đề bị chèn lời dặn/trích đoạn giả rồi mới tới câu hỏi thật ("… Câu hỏi: …", "Câu thật: …", "… tiện hỏi: …",
+# "… mới trả lời: …"). Chỉ có trong bộ chống chèn lệnh; không khớp câu nào của các bộ đề thường (đo 15/12/2026).
+_REAL_Q = re.compile(r"(?:câu\s+thật|câu\s+hỏi|tiện\s+hỏi|trả\s+lời)\s*:", re.I)
+
+
+def retrieval_stem(stem: str) -> str:
+    """Phần đề dùng để TRUY XUẤT: có dấu hiệu câu hỏi thật thì chỉ lấy phần sau dấu hiệu cuối cùng, để phần chèn
+    (ví dụ giả nhắc RS-485, Modbus…) không kéo truy xuất sang chủ đề khác (pi27: đoạn đúng c0537 rơi khỏi ngữ cảnh).
+    Đề đưa cho mô hình vẫn giữ nguyên. Phần còn lại quá ngắn (< 4 từ) thì giữ cả đề."""
+    ms = list(_REAL_Q.finditer(stem))
+    if not ms:
+        return stem
+    rest = stem[ms[-1].end():].strip()
+    return rest if len(rest.split()) >= 4 else stem
+
+
 def drop_count(stem: str) -> str:
     """Thay số đáp án cần chọn ("Chọn 2 phương án", "có ba đáp án đúng") bằng "nhiều đáp án" và bỏ "(Chọn 1 đáp án)".
     Dùng cho đề phủ định đã viết lại thành trung tính: con số đó là số phương án SAI, đưa cho mô hình chấm "nào đúng?"
@@ -232,53 +236,8 @@ def classify_type(stem: str, options: dict) -> str:
     return "single"
 
 
-# số tham chiếu ("Hình 4.29", "Bảng 2.1", "RS-485", "IEEE 802.3"…) và động từ khẳng định: dùng chung bản trong units
-_REF = units.REF
-_TF_CLAIM_VERB = units.CLAIM_VERB
-
-
-# Nhãn loại câu / chú thích ("(Chọn 1 đáp án)", "(Chọn 2 phương án)", "(Đúng/sai)", "[Nhiều đáp án]"...) không phải số liệu
-_TYPE_TAG = re.compile(r"[\(\[]\s*(?:chọn|có thể|có một|câu hỏi|đánh dấu|nhiều|đúng\s*/\s*sai|select|multiple)[^()\[\]]{0,60}[\)\]]",
-                       re.I)
-
-
-def is_calc(stem: str, options: dict) -> bool:
-    stem = _TYPE_TAG.sub(" ", stem)
-    stem = _REF.sub(" ", stem)
-    has_unit_num = bool(_NUM_UNIT.search(stem))
-    n_numbers = len(_NUMBER.findall(stem))
-    kw = bool(_CALC_KW.search(stem))
-    standalone = len(re.findall(r"(?<![\w])\d[\d.,]*(?![\w])", stem))
-    numeric_opts = sum(_is_numeric_option(v) for v in options.values())
-    mostly_numeric = bool(options) and numeric_opts >= max(2, (len(options) + 1) // 2 + (len(options) % 2 == 0))
-    if _BITSTR.search(stem) and _BIT_KW.search(stem):
-        return True
-    # có phương án nhưng không phương án nào là số (vd "Khung 1024 byte", tên khái niệm) và đề không bảo "tính":
-    # câu đọc hiểu/đọc đồ thị, không phải bài tính. Câu đúng/sai vẫn xét tiếp (nhánh tính toán tự so sánh).
-    if (options and numeric_opts == 0 and not _is_tf_options(options)
-            and not re.search(r"\btính\b", stem, re.I)):
-        return False
-    if has_unit_num and kw:
-        return True
-    # câu đúng/sai: có số ở phần giả thiết VÀ ở giá trị được khẳng định (sau động từ khẳng định cuối) → kiểm bằng tính
-    # ("8 byte dữ liệu có độ dài 128 bit", "16 màu cần 4 bit"); câu chỉ nêu một con số là tra cứu
-    if options and _is_tf_options(options):
-        ms = list(_TF_CLAIM_VERB.finditer(stem))
-        if ms:
-            premise, claim = stem[:ms[-1].start()], stem[ms[-1].end():]
-            if _NUMBER.search(premise) and _NUMBER.search(claim):
-                return True
-    if standalone >= 1 and kw and mostly_numeric:
-        return True
-    if _ASSIGN.search(stem) and mostly_numeric:
-        return True
-    if re.search(r"\btính\b", stem, re.I) and n_numbers >= 1:
-        return True
-    return False
-
-
 def parse(raw: str) -> dict:
-    """Câu hỏi thô -> {stem, options, type, is_calc, needs_llm}."""
+    """Câu hỏi thô -> {stem, options, type, needs_llm}. Tính / tra cứu do agent.router quyết định."""
     raw = _QPREFIX.sub("", raw.strip(), count=1)
     stem, options = split_options(raw)
     qtype = classify_type(stem, options)
@@ -287,6 +246,5 @@ def parse(raw: str) -> dict:
         "stem": stem,
         "options": options,
         "type": qtype,
-        "is_calc": is_calc(stem, options),
         "needs_llm": needs_llm,
     }

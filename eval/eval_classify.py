@@ -1,18 +1,14 @@
-"""So sánh regex và LLM trong việc nhận diện câu TÍNH TOÁN / LÝ THUYẾT trên eval/dev_classify.jsonl.
+"""Đánh giá LLM trong việc nhận diện câu TÍNH TOÁN / LÝ THUYẾT trên eval/dev_classify.jsonl.
 
   INFER_BACKEND=vllm .venv/bin/python eval/eval_classify.py [--runs 3] [--out eval/classify_result.jsonl]
 
 Bộ phân loại:
-  regex_now  : parser.is_calc hiện tại. Câu multi: mỗi phương án ghép với dữ kiện ở thân đề thành phát biểu đúng/sai
-               (đúng cách hướng "tách câu nhiều đáp án thành câu đúng/sai" sẽ dùng).
-  regex_wide : có chữ số hoặc dãy bit (sau khi bỏ nhãn loại câu và tham chiếu "Hình 4.3", "RS-485"...) là tính toán.
   llm_zero   : Qwen gọi một lần mỗi câu, chỉ có định nghĩa.
   llm_few    : như trên, thêm ví dụ mẫu (không trùng bộ đánh giá).
 Mỗi biến thể LLM chạy --runs lần (seed khác nhau); nhãn cuối theo đa số; đo thêm độ ổn định giữa các lần.
 """
 import argparse
 import json
-import re
 import sys
 import time
 import warnings
@@ -24,9 +20,9 @@ warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from agent import parser, pipeline, reasoner  # noqa: E402
+from agent import reasoner  # noqa: E402
 
-TF_OPTS = {"A": "Đúng", "B": "Sai"}
+LLM_CLFS = ("llm_zero", "llm_few")
 
 DEF = """Bạn phân loại câu hỏi trắc nghiệm về giáo trình "Mạng truyền thông công nghiệp". Xác định cách KIỂM TRA từng
 phát biểu (hoặc cách tìm đáp án của câu hỏi):
@@ -89,39 +85,6 @@ def llm_classify(q, few, seed):
     return out, time.time() - t0
 
 
-# ---------------- regex
-def context(stem):
-    """Dữ kiện ở thân đề (bỏ nhãn loại câu và câu hỏi "… nào …?"), ghép trước phương án thành phát biểu."""
-    s = parser._TYPE_TAG.sub(" ", stem)
-    sents = re.split(r"(?<=[.?!:])\s+", s.strip())
-    keep = [x for x in sents if not re.search(r"\bnào\b|\?|select|chọn tất cả|câu hỏi nhiều|multiple", x, re.I)]
-    return " ".join(keep).strip()
-
-
-def statement(stem, opt):
-    c = context(stem)
-    return (c + " " + opt).strip().rstrip(".") + "."
-
-
-def regex_now(q, stem):
-    if q["type"] == "multi":
-        return {k: ("calc" if parser.is_calc(statement(stem, v), TF_OPTS) else "theory") for k, v in q["options"].items()}
-    return {"_": "calc" if parser.is_calc(stem, q["options"]) else "theory"}
-
-
-def _has_num(t):
-    t = parser._TYPE_TAG.sub(" ", t)
-    t = parser._REF.sub(" ", t)
-    return bool(re.search(r"\d", t))
-
-
-def regex_wide(q, stem):
-    if q["type"] == "multi":
-        return {k: ("calc" if _has_num(v) else "theory") for k, v in q["options"].items()}
-    txt = stem + " " + " ".join(q["options"].values()) if q["type"] == "single" else stem
-    return {"_": "calc" if _has_num(txt) else "theory"}
-
-
 # ---------------- chấm
 def units(q):
     """[(khóa, nhãn, amb)]"""
@@ -170,10 +133,8 @@ def main():
     rows = []
     stab = defaultdict(list)
     for i, q in enumerate(qs):
-        stem = pipeline.normalize_item({"id": q["id"], "question": q["question"], "options": q["options"]})["stem"]
-        rn, rw = regex_now(q, stem), regex_wide(q, stem)
         for k, gold, amb in units(q):
-            pred = {"regex_now": rn[k], "regex_wide": rw[k]}
+            pred = {}
             for few, name in ((False, "llm_zero"), (True, "llm_few")):
                 votes = [res[(i, few, r)].get(k) for r in range(args.runs)]
                 votes = [v for v in votes if v]
@@ -184,7 +145,7 @@ def main():
                          "text": q["options"][k] if k != "_" else q["question"], "pred": pred})
     Path(args.out).write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
 
-    clfs = ["regex_now", "regex_wide", "llm_zero_1run", "llm_zero", "llm_few_1run", "llm_few"]
+    clfs = ["llm_zero_1run", "llm_zero", "llm_few_1run", "llm_few"]
     clear = [r for r in rows if not r["amb"]]
     print(f"Đơn vị chấm: {len(rows)} ({len(clear)} rõ ràng, {len(rows) - len(clear)} giáp ranh)\n")
     print("=== Trên các đơn vị rõ ràng ===")
@@ -193,28 +154,28 @@ def main():
     print("\n=== Theo loại câu (rõ ràng) ===")
     for t in ("tf", "single", "multi"):
         xs = [r for r in clear if r["type"] == t]
-        for c in ("regex_now", "regex_wide", "llm_zero", "llm_few"):
+        for c in LLM_CLFS:
             print(f"{t:6} {c:12} {metrics(xs, c)(xs)}")
     print("\n=== Ca giáp ranh: tỉ lệ báo 'tính toán' (nhãn gợi ý đều là tính toán, trừ ca định tính) ===")
     amb = [r for r in rows if r["amb"]]
-    for c in ("regex_now", "regex_wide", "llm_zero", "llm_few"):
+    for c in LLM_CLFS:
         print(f"{c:12} " + " ".join(f"{r['id']}{r['opt'] if r['opt'] != '_' else ''}:{'T' if r['pred'][c] == 'calc' else 'L'}" for r in amb))
     print("\n=== Theo nhóm bẫy (rõ ràng, % đúng) ===")
     groups = defaultdict(list)
     for r in clear:
         groups[r["trap"]].append(r)
-    print(f"{'nhóm':32} {'n':>3} " + " ".join(f"{c:>10}" for c in ("regex_now", "regex_wide", "llm_zero", "llm_few")))
+    print(f"{'nhóm':32} {'n':>3} " + " ".join(f"{c:>10}" for c in LLM_CLFS))
     for g, xs in sorted(groups.items(), key=lambda x: -len(x[1])):
         print(f"{g:32} {len(xs):>3} " + " ".join(f"{sum(x['pred'][c] == x['gold'] for x in xs) / len(xs):>10.0%}"
-                                               for c in ("regex_now", "regex_wide", "llm_zero", "llm_few")))
+                                               for c in LLM_CLFS))
     print("\n=== Độ ổn định LLM (cả", args.runs, "lần cùng nhãn) ===")
     for k, v in stab.items():
         print(f"{k}: {sum(v)}/{len(v)} ({sum(v) / len(v):.0%})")
     print(f"\nThời gian LLM: {len(lat)} lời gọi, TB {sum(lat) / len(lat):.2f}s/lời gọi, max {max(lat):.2f}s, "
-          f"tổng {wall:.0f}s chạy song song 8 luồng. Regex: ~0 ms.")
+          f"tổng {wall:.0f}s chạy song song 8 luồng.")
     print("\n=== Các đơn vị rõ ràng bị phân loại sai ===")
     for r in clear:
-        wrong = [c for c in ("regex_now", "regex_wide", "llm_zero", "llm_few") if r["pred"][c] != r["gold"]]
+        wrong = [c for c in LLM_CLFS if r["pred"][c] != r["gold"]]
         if wrong:
             print(f"{r['id']}{'' if r['opt'] == '_' else r['opt']:2} gold={r['gold']:6} sai: {','.join(wrong):40} | {r['text'][:90]}")
 

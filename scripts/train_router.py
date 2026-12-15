@@ -1,7 +1,7 @@
 """Huấn luyện router tính toán / tra cứu (agent/router.py) trên các bộ dev có nhãn, lưu index/router.npz.
 
 Nhãn: kind == "calc" (các bộ eval), label calc/theory (dev_classify), is_calc (golden_injection).
-In ra: độ chính xác kiểm định chéo 5 phần, kiểm tra theo từng bộ (train trên các bộ còn lại), so với regex,
+In ra: độ chính xác kiểm định chéo 5 phần, kiểm tra theo từng bộ (train trên các bộ còn lại)
 và tỉ lệ câu rơi vào vùng mập mờ theo vài cặp ngưỡng.
 
 Chạy:  python -m scripts.train_router [--no-save]
@@ -50,7 +50,7 @@ def load() -> list[dict]:
                 continue
             seen.add(d["question"])
             q = pipeline.normalize_item({k: v for k, v in d.items() if k in ("id", "question", "options")})
-            rows.append({"src": Path(s).stem, "y": int(y), "regex": int(q["is_calc"]),
+            rows.append({"src": Path(s).stem, "y": int(y),
                          "text": router.text(q["stem"], q["options"])})
     return rows
 
@@ -66,25 +66,24 @@ def main() -> None:
 
     rows = load()
     y = np.array([r["y"] for r in rows]); src = np.array([r["src"] for r in rows])
-    reg = np.array([r["regex"] for r in rows])
     X = router.encode([r["text"] for r in rows])
     print(f"{len(rows)} câu: {y.sum()} tính toán, {len(y) - y.sum()} tra cứu")
 
     p = np.zeros(len(y))
     for tr, te in StratifiedKFold(5, shuffle=True, random_state=0).split(X, y):
         p[te] = clf().fit(X[tr], y[tr]).predict_proba(X[te])[:, 1]
-    print(f"\nKiểm định chéo 5 phần: router {np.mean((p >= 0.5) == y):.1%} · regex {np.mean(reg == y):.1%}")
+    print(f"\nKiểm định chéo 5 phần: router {np.mean((p >= 0.5) == y):.1%}")
     print("Ngưỡng       mập mờ    đúng ở vùng chắc chắn")
     for lo, hi in ((0.2, 0.8), (0.3, 0.7), (0.35, 0.65), (0.4, 0.6)):
         amb = (p > lo) & (p < hi)
         sure = ~amb
         print(f"{lo:.2f}–{hi:.2f}   {amb.mean():6.1%}    {np.mean((p[sure] >= 0.5) == y[sure]):.1%}")
 
-    print(f"\n{'Bộ (train trên các bộ khác)':30s} {'n':>4s}  regex   router")
+    print(f"\n{'Bộ (train trên các bộ khác)':30s} {'n':>4s}  router")
     for s in dict.fromkeys(src):
         m = src == s
         pr = clf().fit(X[~m], y[~m]).predict(X[m])
-        print(f"{s:30s} {m.sum():4d}  {np.mean(reg[m] == y[m]):6.1%}  {np.mean(pr == y[m]):6.1%}")
+        print(f"{s:30s} {m.sum():4d}  {np.mean(pr == y[m]):6.1%}")
 
     if args.no_save:
         return

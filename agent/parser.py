@@ -223,6 +223,8 @@ _SINGLE_TAG = re.compile(r"chọn\s+(?:1|một)\s+(?:đáp án|phương án|câu
 
 
 def classify_type(stem: str, options: dict) -> str:
+    if is_count_question(stem, options):
+        return "count"
     if options and _is_tf_options(options):
         return "tf"
     if not options and _TF_STEM.search(stem):
@@ -241,10 +243,99 @@ def parse(raw: str) -> dict:
     raw = _QPREFIX.sub("", raw.strip(), count=1)
     stem, options = split_options(raw)
     qtype = classify_type(stem, options)
-    needs_llm = (not stem) or (len(options) < 2 and qtype != "tf")
+    needs_llm = (not stem) or (len(options) < 2 and qtype not in ("tf", "count"))
     return {
         "stem": stem,
         "options": options,
         "type": qtype,
         "needs_llm": needs_llm,
     }
+
+# ---- câu hỏi đếm: "Có bao nhiêu nhận định đúng/sai?" — các nhận định (1) (2)… / I. II. … / a) b) … nằm trong đề,
+# phương án là con số (A. 1, B. 2…). Tách nhận định ra để nhánh judge chấm từng cái, mã đếm rồi đối chiếu số.
+_ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8}
+_STMT_KINDS = (
+    ("num", re.compile(r"(?:(?<=\s)|^)(?:\((\d{1,2})\)|(\d{1,2})[\.\)])(?=\s)", re.M), lambda t: int(t)),
+    ("rom", re.compile(r"(?:(?<=\s)|^)(?:\(([IVX]{1,4})\)|([IVX]{1,4})[\.\)])(?=\s)", re.M), lambda t: _ROMAN.get(t, 0)),
+    ("low", re.compile(r"(?:(?<=\s)|^)(?:\(([a-h])\)|([a-h])[\.\)])(?=\s)", re.M), lambda t: ord(t) - 96),
+)
+_COUNT_SENT = re.compile(r"[^.?!:;\n]*\bbao nhiêu\b[^.?!:;\n]*[?.:!]?", re.I)
+
+
+def _statement_chain(text: str):
+    for _, rx, val in _STMT_KINDS:
+        marks = [(m.start(), m.end(), val(m.group(1) or m.group(2))) for m in rx.finditer(text)]
+        best = None
+        for i, (_, _, v) in enumerate(marks):
+            if v != 1:
+                continue
+            chain, want = [marks[i]], 2
+            for m in marks[i + 1:]:
+                if m[2] == want:
+                    chain.append(m)
+                    want += 1
+            if len(chain) >= 2:
+                best = chain          # giữ dãy cuối cùng bắt đầu từ 1
+        if best:
+            return best
+    return None
+
+
+def split_statements(stem: str):
+    """Đề đếm -> (lead, statements) với statements = {"A": "...", "B": "..."} (đánh chữ cái nội bộ cho nhánh judge).
+    lead là phần đề trước nhận định đã bỏ câu "có bao nhiêu…". Không tách được (< 2 nhận định) thì statements rỗng."""
+    chain = _statement_chain(stem)
+    if not chain:
+        return _norm(stem), {}
+    lead = _norm(_COUNT_SENT.sub("", stem[: chain[0][0]]))
+    out = {}
+    for k, (_, end, _v) in enumerate(chain[:len(LETTERS)]):
+        nxt = chain[k + 1][0] if k + 1 < len(chain) else len(stem)
+        txt = stem[end:nxt]
+        if k + 1 == len(chain):                    # câu hỏi đếm đặt cuối đề thì không thuộc nhận định cuối
+            txt = _COUNT_SENT.sub("", txt)
+        out[LETTERS[k]] = _norm(txt).strip(" ;,")
+    return lead, out
+
+
+_COUNT_ASK = re.compile(r"bao nhiêu[^?.:\n]{0,80}?(?<![\wÀ-ỹ])(không đúng|không chính xác|sai|đúng|chính xác)(?![\wÀ-ỹ])", re.I)
+
+
+def count_ask(stem: str) -> str:
+    """Đề đếm nhận định ĐÚNG hay SAI: "sai" khi hỏi "bao nhiêu nhận định sai / không đúng", còn lại (kể cả
+    "đúng/sai" chung chung) là "dung"."""
+    m = _COUNT_ASK.search(stem)
+    return "sai" if m and m.group(1).lower() in ("sai", "không đúng", "không chính xác") else "dung"
+
+
+_WORD_NUM = {"không": 0, "một": 1, "hai": 2, "ba": 3, "bốn": 4, "năm": 5, "sáu": 6, "bảy": 7, "tám": 8}
+
+
+def option_count_value(text: str, total: int) -> int | None:
+    """Giá trị số đếm của một phương án: "2", "Hai", "Cả 4", "Tất cả", "Không có (nhận định nào)"."""
+    t = _norm(text).lower().rstrip(".")
+    if re.match(r"^(?:cả|tất cả|toàn bộ)\b", t):
+        m = re.search(r"\d+", t)
+        return int(m.group()) if m else total
+    if re.match(r"^(?:không có|không nhận định|không phát biểu|không ý|không câu|không\s*có\s*nhận)", t):
+        return 0
+    m = re.match(r"^(\d+)\b", t)
+    if m:
+        return int(m.group(1))
+    w = re.match(r"^([a-zà-ỹ]+)\b", t)
+    return _WORD_NUM.get(w.group(1)) if w else None
+
+
+# Tự nhận dạng câu đếm: phải có ĐỦ cả ba dấu hiệu — cụm "bao nhiêu <nhận định/phát biểu/…> … đúng/sai", ≥ 2 nhận định
+# đánh số trong đề, và phương án (nếu có) đều là con số. Thiếu một dấu hiệu thì không phải câu đếm
+# ("Có bao nhiêu trạm tối đa?" không có nhận định; "Phát biểu nào đúng?" không có cụm "bao nhiêu").
+_COUNT_Q = re.compile(r"bao nhiêu\s+(?:nhận định|phát biểu|khẳng định|mệnh đề|ý|câu|đáp án|phương án|kết luận)\b"
+                      r"[^?.:\n]{0,60}?(?<![\wÀ-ỹ])(?:đúng|sai|chính xác)(?![\wÀ-ỹ])", re.I)
+
+
+def is_count_question(stem: str, options: dict) -> bool:
+    if not _COUNT_Q.search(stem):
+        return False
+    if options and any(option_count_value(v, len(options)) is None for v in options.values()):
+        return False
+    return len(split_statements(stem)[1]) >= 2

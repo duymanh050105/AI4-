@@ -6,7 +6,8 @@
 - {"id", "question", "options": {"A": "...", ...}}      phương án dạng dict
 - {"id", "question", "options": ["...", "..."]}         phương án dạng list → gán A, B, C...
 - {"id", "question"} hoặc chuỗi thô                       phương án nằm trong đề → parser tách
-- có thể kèm "type": "single" | "multi" | "tf" để ghi đè nhận dạng của parser.
+- có thể kèm "type": "single" | "multi" | "tf" | "count" để ghi đè nhận dạng của parser
+  ("count" = đếm nhận định đúng/sai: các nhận định nằm trong đề, phương án là con số).
 - có thể kèm "excluded_options": ["C"] để loại phương án đối thủ đã chọn sai khi chuyển lượt.
 """
 from __future__ import annotations
@@ -49,15 +50,26 @@ def normalize_item(item) -> dict:
     if clean_stem != stem or clean_opts != options:
         stem, options = clean_stem, clean_opts
         qtype = parser.classify_type(stem, options)
-    if q.get("type") in ("single", "multi", "tf"):
+    if q.get("type") in ("single", "multi", "tf", "count"):
         qtype = q["type"]
     if qtype == "tf" and len(options) < 2:
         options = dict(TF_OPTIONS)
+    statements, judge_stem, ask = {}, stem, "dung"
+    if qtype == "count":
+        lead, statements = parser.split_statements(stem)
+        if len(statements) < 2:
+            qtype, statements = "single", {}      # không tách được nhận định: xử lý như câu thường
+        else:
+            ask = parser.count_ask(stem)
+            judge_stem = (lead + " Những nhận định nào sau đây là đúng?").strip()
+            if len(options) < 2:                  # đề không có phương án số: đáp án là chính con số đếm được
+                options = {parser.LETTERS[i]: str(i) for i in range(min(len(statements), len(parser.LETTERS) - 1) + 1)}
     # router quyết định tính / tra cứu / mập mờ (không dùng được thì tự trả về "ambiguous")
-    rt = router.predict(stem, options)
+    rt = router.predict(judge_stem, statements or options)
     # câu mập mờ vẫn coi là có thể tính: lấy thẻ công thức rộng và không áp ngưỡng ngoài phạm vi
     is_calc = rt["route"] != "lookup"
     return {"id": q.get("id"), "stem": stem, "options": options, "type": qtype, "is_calc": is_calc,
+            "statements": statements, "judge_stem": judge_stem, "count_ask": ask,
             "route": rt["route"], "p_calc": rt["p_calc"], "route_source": rt["source"]}
 
 
@@ -125,25 +137,32 @@ def answer(item, *, main_cfg: dict | None = None, excluded_options=None) -> dict
         return {**out, "answer": [], "answer_text": [], "confidence": 0.0, "source": "no_options",
                 "branch": None, "excluded_options": [], "evidence": "", "citations": [],
                 "elapsed": time.time() - t0, "error": "không tách được phương án"}
-    rq = parser.retrieval_stem(q["stem"])   # bỏ phần chèn trước câu hỏi thật, chỉ cho truy xuất
+    counting = q["type"] == "count"
+    work_stem = q["judge_stem"] if counting else q["stem"]
+    work_opts = q["statements"] if counting else q["options"]   # đếm: truy hồi và chấm theo từng nhận định
+    rq = parser.retrieval_stem(work_stem)   # bỏ phần chèn trước câu hỏi thật, chỉ cho truy xuất
     try:
-        ret = get_retriever().retrieve(rq, q["options"], q["is_calc"], per_option=aggregator.choose_branch(q["type"], q["is_calc"], q["stem"], q["route"]) == "judge")
+        ret = get_retriever().retrieve(rq, work_opts, q["is_calc"], per_option=counting or aggregator.choose_branch(q["type"], q["is_calc"], q["stem"], q["route"]) == "judge")
     except Exception as e:  # noqa: BLE001 – không để một câu làm hỏng cả lượt chạy
         log.warning("truy hồi lỗi (%r) -> chỉ dùng BM25 + thẻ", e)
         try:
-            ret = _bm25_fallback_retrieve(rq, q["options"], q["is_calc"], e)
+            ret = _bm25_fallback_retrieve(rq, work_opts, q["is_calc"], e)
         except Exception:  # noqa: BLE001
             ret = {"context": "", "context_ids": [], "error": repr(e)}
     t_ret = time.time() - t0
     try:
-        r = aggregator.solve(q["stem"], q["options"], ret, qtype=q["type"], is_calc=q["is_calc"], t_start=t0,
-                             main_cfg=main_cfg, excluded_options=excl, route=q["route"])
+        if counting:
+            r = aggregator.solve_count(work_stem, q["statements"], q["options"], ret, ask=q["count_ask"],
+                                       is_calc=q["is_calc"], t_start=t0, main_cfg=main_cfg, route=q["route"])
+        else:
+            r = aggregator.solve(q["stem"], q["options"], ret, qtype=q["type"], is_calc=q["is_calc"], t_start=t0,
+                                 main_cfg=main_cfg, excluded_options=excl, route=q["route"])
     except Exception as e:  # noqa: BLE001
         active_opts, applied = aggregator._filter_options(q["options"], excl)
         r = {"answer": aggregator.heuristic(active_opts, ret.get("context", "")), "confidence": 0.0,
              "source": "heuristic", "branch": None, "excluded_options": applied, "errors": [repr(e)]}
     ts = ret.get("top_score")
-    oos = ts is not None and ts < config.OOS_SCORE and not q["is_calc"] and q["type"] != "multi"
+    oos = ts is not None and ts < config.OOS_SCORE and not q["is_calc"] and q["type"] not in ("multi", "count")
     if oos:   # đề không khớp nội dung nào của giáo trình: không tự tin, không trích đoạn làm bằng chứng
         r = dict(r, confidence=min(r.get("confidence", 0.0), config.OOS_MAX_CONF))
     return {
@@ -155,6 +174,8 @@ def answer(item, *, main_cfg: dict | None = None, excluded_options=None) -> dict
         "source": r["source"],
         "branch": r["branch"],
         "excluded_options": r.get("excluded_options", []),
+        **({"count": r["count"], "count_ask": r["count_ask"], "count_exact": r["count_exact"],
+            "count_detail": r["count_detail"]} if "count" in r else {}),
         "evidence": "" if oos else _extract_evidence(r),
         "citations": [] if oos else _build_citations(ret.get("context_ids", [])),
         "context_ids": ret.get("context_ids", []),

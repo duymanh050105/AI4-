@@ -307,3 +307,30 @@ def test_retrieval_stem_no_change_on_regular_sets():
             if line.strip():
                 q = json.loads(line)["question"]
                 assert parser.retrieval_stem(q) == q, f
+
+
+# ---- câu đếm nhận định: tự nhận dạng
+_COUNT_STMTS = ("Cho các nhận định sau:\n(1) PROFIBUS là bus trường.\n(2) FDDI là bus trường.\n(3) CAN là bus trường.\n")
+
+
+@pytest.mark.parametrize("raw,ask", [
+    (_COUNT_STMTS + "Có bao nhiêu nhận định đúng?\nA. 1\nB. 2\nC. 3\nD. 4", "dung"),
+    (_COUNT_STMTS + "Có bao nhiêu nhận định sai?\nA. 0\nB. 1\nC. 2\nD. 3", "sai"),
+    (_COUNT_STMTS + "Trong các phát biểu trên có bao nhiêu phát biểu không đúng?\nA. Một\nB. Hai\nC. Ba\nD. Cả 3", "sai"),
+    ("Có bao nhiêu nhận định đúng?\nI. PROFIBUS là bus trường.\nII. FDDI là bus trường.\nA. 0\nB. 1\nC. 2", "dung"),
+])
+def test_count_auto_detect(raw, ask):
+    p = parser.parse(raw)
+    assert p["type"] == "count"
+    assert len(parser.split_statements(p["stem"])[1]) >= 2
+    assert parser.count_ask(p["stem"]) == ask
+
+
+@pytest.mark.parametrize("raw", [
+    "Có bao nhiêu trạm tối đa trong một đoạn mạng PROFIBUS?\nA. 32\nB. 126\nC. 127\nD. 256",   # không có nhận định, không hỏi đúng/sai
+    _COUNT_STMTS + "Phát biểu nào sau đây đúng?\nA. (1)\nB. (2)\nC. (3)\nD. Cả ba",              # không có "bao nhiêu"
+    "Có bao nhiêu nhận định đúng?\nA. PROFIBUS\nB. CAN\nC. Modbus\nD. FDDI",                      # không có nhận định đánh số
+    _COUNT_STMTS + "Có bao nhiêu nhận định đúng?\nA. PROFIBUS\nB. CAN",                           # phương án không phải số
+])
+def test_count_not_detected(raw):
+    assert parser.parse(raw)["type"] != "count"

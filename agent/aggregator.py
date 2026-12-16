@@ -165,3 +165,36 @@ def solve(stem: str, options: dict[str, str], retrieval: dict, *, qtype: str = "
     return {"answer": answer, "confidence": round(conf, 3), "source": source, "branch": branch,
             "main": main, "fallback": fb_now, "errors": errors, "elapsed": time.time() - t_start,
             "excluded_options": applied_excluded}
+
+
+def solve_count(stem: str, statements: dict[str, str], options: dict[str, str], retrieval: dict, *, ask: str = "dung",
+                **kw) -> dict:
+    """Câu hỏi đếm ("có bao nhiêu nhận định đúng/sai?"): nhánh judge chấm từng nhận định như câu nhiều đáp án
+    (đề trung tính "nhận định nào đúng?" nên phiếu là đúng/sai thô, không bị đảo), mã đếm rồi chọn phương án có số đó.
+    Không dùng danh sách đáp án của judge vì nó luôn giữ ít nhất 1 phương án, trong khi số nhận định đúng có thể là 0."""
+    res = solve(stem, statements, retrieval, qtype="multi", branch="judge", **kw)
+    src = res.get("main") if res.get("source") == "main" else None
+    share = (src or {}).get("judgements") or {}
+    letters = list(statements)
+    if share:
+        truth = {k: share.get(k, 0.0) >= 0.5 for k in letters}
+        conf = 1.0
+        for k in letters:
+            conf *= max(share.get(k, 0.0), 1 - share.get(k, 0.0))
+    else:                                   # luồng dự phòng / heuristic không có phiếu từng nhận định
+        truth = {k: k in res["answer"] for k in letters}
+        conf = 0.5 * res.get("confidence", 0.0)
+    n = sum(truth.values()) if ask == "dung" else sum(not v for v in truth.values())
+    vals = {k: parser.option_count_value(v, len(letters)) for k, v in options.items()}
+    hit = [k for k, v in vals.items() if v == n]
+    exact = bool(hit)
+    if hit:
+        pick = hit[0]
+    else:                                   # không phương án nào bằng số đếm: lấy phương án gần nhất, hạ độ tin cậy
+        known = {k: v for k, v in vals.items() if v is not None}
+        pick = min(known, key=lambda k: abs(known[k] - n)) if known else next(iter(options))
+        conf *= 0.5
+    detail = [{"id": k, "text": statements[k], "true": truth[k], "p_true": round(share.get(k, 0.0), 2) if share else None}
+              for k in letters]
+    return dict(res, answer=[pick], confidence=round(conf, 3), count=n, count_ask=ask, count_exact=exact,
+                count_detail=detail, branch="count")
